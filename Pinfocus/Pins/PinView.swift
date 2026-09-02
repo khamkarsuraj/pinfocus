@@ -128,7 +128,10 @@ struct PinView: View {
 
     /// Elapsed fraction of the current phase, 0 to 1. The ring fills as time passes.
     private var progress: Double {
-        let duration = engine.currentPhaseDuration
+        Self.progress(remaining: remaining, duration: engine.currentPhaseDuration)
+    }
+
+    static func progress(remaining: TimeInterval, duration: TimeInterval) -> Double {
         guard duration > 0 else { return 0 }
         return min(1, max(0, 1 - remaining / duration))
     }
@@ -142,8 +145,11 @@ struct PinView: View {
         "\(PinTimeFormatter.spoken(remaining)) remaining, \(isPaused ? "paused" : engine.phase.displayName)"
     }
 
-    private var subtitle: String {
-        if isPaused { return "Paused" }
+    private var subtitle: String { Self.subtitle(for: engine) }
+
+    /// "Focus · 2 of 4", "Short break", "Paused": the line under the time.
+    static func subtitle(for engine: TimerEngine) -> String {
+        if engine.state == .paused { return "Paused" }
         switch engine.phase {
         case .focus: return "Focus · \(engine.round) of \(engine.roundsPerSet)"
         case .shortBreak, .longBreak: return engine.phase.displayName
@@ -154,7 +160,7 @@ struct PinView: View {
 /// Ring with a 3.5 pt track at 12 % primary and accent progress with round caps starting at 12 o'clock.
 /// Break uses a softer accent; paused uses grey with pause bars in the centre. `accent` is the system
 /// accent or the theme colour from Settings › Appearance (FR-17).
-private struct PinProgressRing: View {
+struct PinProgressRing: View {
     let progress: Double
     let state: TimerState
     let isBreak: Bool
