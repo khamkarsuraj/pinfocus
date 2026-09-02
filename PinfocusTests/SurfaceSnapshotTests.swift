@@ -90,11 +90,10 @@ struct SurfaceSnapshotTests {
             flow.goForward()
         }
 
-        // Every Settings pane at the width it gets beside the sidebar. The sidebar itself is a glass list
-        // that does not draw offscreen; `AppStoreScreenshotTests` shows its rows.
+        // The Settings window with each pane open.
         for tab in SettingsTab.allCases {
-            try snap("settings-\(tab.rawValue)", SettingsPane(tab: tab)
-                .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
+            settings.lastSettingsTab = tab
+            try snap("settings-\(tab.rawValue)", SettingsView()
                 .environmentObject(settings).environmentObject(engine).environmentObject(player)
                 .environmentObject(launchAtLogin).environmentObject(onboarding)
                 .environmentObject(SoftwareUpdates.appStore { _ in }))

@@ -30,12 +30,14 @@ struct CobaltPrimaryButtonStyle: ButtonStyle {
     var fill: Color = Cobalt.accent
     var label: Color = Cobalt.night
     var height: CGFloat = 36
+    var fontSize: CGFloat = 14
+    var padding: CGFloat = 22
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .bold))
+            .font(.system(size: fontSize, weight: .bold))
             .foregroundStyle(label)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, padding)
             .frame(height: height)
             .background(fill.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
             .contentShape(Capsule())
@@ -75,21 +77,23 @@ struct CobaltRoundButtonStyle: ButtonStyle {
 /// Text only until the pointer is over it: Back, Skip, the popover's Settings and Quit.
 struct CobaltGhostButtonStyle: ButtonStyle {
     var height: CGFloat = 30
+    var padding: CGFloat = 12
 
     func makeBody(configuration: Configuration) -> some View {
-        GhostLabel(configuration: configuration, height: height)
+        GhostLabel(configuration: configuration, height: height, padding: padding)
     }
 
     private struct GhostLabel: View {
         let configuration: Configuration
         let height: CGFloat
+        let padding: CGFloat
         @State private var isHovering = false
 
         var body: some View {
             configuration.label
                 .font(.system(size: 13))
                 .foregroundStyle(isHovering ? Cobalt.text : Cobalt.secondaryText)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, padding)
                 .frame(height: height)
                 .modifier(HoverFill(shape: Capsule(), rest: 0, hover: 0.1))
                 .onHover { isHovering = $0 }
