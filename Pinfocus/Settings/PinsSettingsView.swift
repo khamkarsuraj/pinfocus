@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Settings › Pins (Screens › Settings — Pins; FR-10, FR-11, FR-13). Size, opacity and all-displays apply
-/// live through `PinWindowController`; the display list is read-only in 1.0 (per-display on/off is FR-14,
-/// v1.1).
+/// Settings › Pins (FR-10, FR-11, FR-13). Size, opacity and all-displays apply live through
+/// `PinWindowController`; the display list is read-only in 1.0 (per-display on/off is FR-14, v1.1).
 struct PinsSettingsView: View {
     static let opacityRange = 0.4...1.0
 
@@ -11,48 +10,45 @@ struct PinsSettingsView: View {
     @State private var displays = PinDisplay.connected()
 
     var body: some View {
-        Form {
-            Section {
-                Picker("Size", selection: $settings.pinSize) {
-                    ForEach(PinSize.allCases, id: \.self) { size in
-                        Text(size.menuTitle).tag(size)
-                    }
-                }
-                .pickerStyle(.segmented)
-                LabeledContent("Opacity") {
-                    HStack(spacing: 8) {
-                        Text(PinMenu.opacityTitle(settings.pinOpacity))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                        Slider(value: $settings.pinOpacity, in: Self.opacityRange, step: 0.05)
-                            .frame(width: 160)
-                            .accessibilityLabel("Opacity")
-                            .accessibilityValue(PinMenu.opacityTitle(settings.pinOpacity))
-                    }
-                }
+        CobaltPane(title: "Where your timer lives.", subtitle: "Size, see-through and which screens show a pin.") {
+            SettingsPinHero()
+        } rows: {
+            CobaltRow(symbol: "arrow.up.left.and.arrow.down.right", title: "Size") {
+                CobaltSegmented(
+                    title: "Size",
+                    selection: $settings.pinSize,
+                    options: PinSize.allCases.map { .init(value: $0, title: $0.menuTitle) }
+                )
             }
-            Section {
-                Toggle(isOn: $settings.showOnAllDisplays) {
-                    Text("Show on all displays")
-                    Text("One pin per screen, all mirroring the same timer.")
+            CobaltRow(symbol: "circle.lefthalf.filled", title: "Opacity") {
+                HStack(spacing: 10) {
+                    Text(PinMenu.opacityTitle(settings.pinOpacity))
+                        .font(.system(size: 13))
+                        .monospacedDigit()
+                        .foregroundStyle(Cobalt.secondaryText)
+                    Slider(value: $settings.pinOpacity, in: Self.opacityRange, step: 0.05)
+                        .tint(.white)
+                        .frame(width: 150)
+                        .accessibilityLabel("Opacity")
+                        .accessibilityValue(PinMenu.opacityTitle(settings.pinOpacity))
                 }
-                .accessibilityHint("Off shows one pin, on the display with the menu bar until you drag it to another")
+                .padding(.trailing, 6)
             }
-            Section {
-                ForEach(rows) { row in
-                    Label {
-                        Text(row.name)
-                        Text(row.detail)
-                    } icon: {
-                        Image(systemName: row.isMain ? "menubar.dock.rectangle" : "display")
-                    }
-                    .accessibilityElement(children: .combine)
+            CobaltToggleRow(
+                symbol: "rectangle.on.rectangle",
+                title: "Show on all displays",
+                subtitle: "One pin per screen, all mirroring the same timer.",
+                isOn: $settings.showOnAllDisplays,
+                hint: "Off shows one pin, on the display with the menu bar until you drag it to another"
+            )
+            CobaltSectionLabel(text: "Displays")
+            ForEach(rows) { row in
+                CobaltRow(symbol: row.isMain ? "menubar.dock.rectangle" : "display", title: row.name, subtitle: row.detail) {
+                    EmptyView()
                 }
-            } header: {
-                Text("Displays")
+                .accessibilityElement(children: .combine)
             }
         }
-        .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             displays = PinDisplay.connected()
         }
