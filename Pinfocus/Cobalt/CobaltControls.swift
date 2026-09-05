@@ -3,25 +3,37 @@ import SwiftUI
 // The Cobalt controls (design page "Cobalt — Components"): pill and round buttons, the check toggle, the
 // − / + stepper and the pill segmented control. Each keeps the system control's VoiceOver behaviour.
 
-/// A white fill that brightens under the pointer, in 0.2 s (none with Reduce Motion).
+/// A white fill, or glass tinted with it, that brightens under the pointer in 0.2 s (none with Reduce Motion).
 private struct HoverFill<S: InsettableShape>: ViewModifier {
     let shape: S
     let rest: Double
     let hover: Double
     var border: Double = 0
+    /// Glass where the button sits straight on the backdrop; the ghost buttons stay a plain wash.
+    var glass = false
 
     @State private var isHovering = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .background(Color.white.opacity(isHovering && isEnabled ? hover : rest), in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(border)))
+        surface(content)
             .contentShape(shape)
             .onHover { isHovering = $0 }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isHovering)
             .opacity(isEnabled ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private func surface(_ content: Content) -> some View {
+        let fill = isHovering && isEnabled ? hover : rest
+        if glass {
+            content.cobaltGlass(in: shape, fill: fill, border: border, interactive: true)
+        } else {
+            content
+                .background(Color.white.opacity(fill), in: shape)
+                .overlay(shape.strokeBorder(.white.opacity(border)))
+        }
     }
 }
 
@@ -54,7 +66,7 @@ struct CobaltPillButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.horizontal, 16)
             .frame(height: height)
-            .modifier(HoverFill(shape: Capsule(), rest: 0.08, hover: 0.18, border: 0.18))
+            .modifier(HoverFill(shape: Capsule(), rest: 0.08, hover: 0.18, border: 0.18, glass: true))
     }
 }
 
@@ -70,7 +82,7 @@ struct CobaltRoundButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .frame(width: fillsWidth ? nil : size, height: size)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .modifier(HoverFill(shape: Capsule(), rest: 0.14, hover: 0.24))
+            .modifier(HoverFill(shape: Capsule(), rest: 0.14, hover: 0.24, glass: true))
     }
 }
 
@@ -203,8 +215,7 @@ struct CobaltSegmented<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(.white.opacity(0.08), in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+        .cobaltGlass(in: Capsule(), fill: 0.08, border: 0.12)
         .opacity(isEnabled ? 1 : 0.5)
         .accessibilityRepresentation {
             Picker(title, selection: $selection) {
@@ -227,5 +238,46 @@ struct CobaltSegmented<Value: Hashable>: View {
                 .background(isSelected ? Color.white : .clear, in: Capsule())
                 .contentShape(Capsule())
         }
+    }
+}
+
+/// The glass pill that opens a menu of choices: the current one, then up and down chevrons.
+struct CobaltMenuPicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [(value: Value, title: String)]
+    var width: CGFloat = 130
+
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(options, id: \.value) { option in
+                    Text(option.title).tag(option.value)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack {
+                Text(options.first { $0.value == selection }?.title ?? "")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Cobalt.secondaryText)
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 10)
+            .frame(width: width, height: 32)
+            .cobaltGlass(in: Capsule(), fill: 0.14, interactive: true)
+            .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(title)
     }
 }

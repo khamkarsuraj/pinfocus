@@ -1,97 +1,101 @@
 import SwiftUI
 
-/// Settings › Sounds (Screens › Settings — Sounds; FR-21 to FR-23, #43). The two pickers and their Preview
-/// buttons, the app's own volume, Mute and the end-of-phase tick, with the pointer countdown (#75) beside the
-/// tick since both warn that a phase is running out. Each is a three-way Off | 5 sec | 10 sec control (the
-/// last 5 or 10 seconds of a phase). Do Not Disturb is 1.1 (FR-24): shown, not yet live.
+/// Settings › Sounds (FR-21 to FR-23, #43). The two sounds and their Preview buttons, the app's own
+/// volume, Mute and the end-of-phase tick, with the pointer countdown (#75) beside the tick since both warn
+/// that a phase is running out. Each is a three-way Off | 5 sec | 10 sec control (the last 5 or 10 seconds
+/// of a phase). Do Not Disturb is 1.1 (FR-24): named in the footer, not yet a control.
 struct SoundsSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var player: SoundPlayer
 
     var body: some View {
-        Form {
-            Section {
-                soundRow("Focus ends", selection: $settings.focusEndSound, previewLabel: "Preview focus sound")
-                soundRow("Break ends", selection: $settings.breakEndSound, previewLabel: "Preview break sound")
-            }
-            Section {
+        CobaltPane(
+            title: "Hear the change.",
+            subtitle: "What plays when a phase ends, and the warnings before it does."
+        ) {
+            EmptyView()
+        } rows: {
+            soundRow("timer", "Focus ends", selection: $settings.focusEndSound, previewLabel: "Preview focus sound")
+            soundRow("cup.and.saucer", "Break ends", selection: $settings.breakEndSound, previewLabel: "Preview break sound")
+            CobaltRow(symbol: "speaker.wave.2", title: "Volume") {
                 // The speaker glyphs sit beside the slider rather than as its min/max labels: as labels
                 // they surface to VoiceOver as two unlabelled buttons, whatever `accessibilityHidden` says.
-                LabeledContent("Volume") {
-                    HStack(spacing: 8) {
-                        Image(systemName: "speaker.fill").accessibilityHidden(true)
-                        Slider(value: $settings.volume, in: 0...1)
-                            .accessibilityLabel("Volume")
-                            .accessibilityValue("\(Int((settings.volume * 100).rounded())) percent")
-                        Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Image(systemName: "speaker.fill").accessibilityHidden(true)
+                    Slider(value: $settings.volume, in: 0...1)
+                        .tint(.white)
+                        .frame(width: 150)
+                        .accessibilityLabel("Volume")
+                        .accessibilityValue("\(Int((settings.volume * 100).rounded())) percent")
+                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
                 }
-                Toggle(isOn: $settings.muted) {
-                    Text("Mute")
-                    Text("Independent of system volume. Preview still plays.")
-                }
+                .font(.system(size: 12))
+                .foregroundStyle(Cobalt.secondaryText)
+                .padding(.trailing, 6)
             }
-            Section {
-                countdownRow(
-                    "Gentle tick as a phase ends",
-                    "A soft tick each second, at the volume above.",
-                    selection: $settings.tickChoice
-                )
-                countdownRow(
-                    "Countdown beside the pointer",
-                    "Before a break starts or ends, on any screen.",
-                    selection: $settings.pointerCountdownChoice
-                )
-            }
-            Section {
-                Toggle(isOn: $settings.respectDoNotDisturb) {
-                    Text("Respect Do Not Disturb")
-                    Text("Visual only while a Focus mode is on.")
-                }
-                .disabled(true)
-            } footer: {
-                Text("Do Not Disturb arrives in 1.1.")
-            }
+            CobaltToggleRow(
+                symbol: "speaker.slash",
+                title: "Mute",
+                subtitle: "Independent of system volume. Preview still plays.",
+                isOn: $settings.muted
+            )
+            countdownRow(
+                "metronome",
+                "Gentle tick as a phase ends",
+                "A soft tick each second, at the volume above.",
+                selection: $settings.tickChoice
+            )
+            countdownRow(
+                "cursorarrow.rays",
+                "Countdown beside the pointer",
+                "Before a break starts or ends, on any screen.",
+                selection: $settings.pointerCountdownChoice
+            )
+        } footer: {
+            Text("Respect Do Not Disturb arrives in 1.1.")
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .formStyle(.grouped)
     }
 
-    /// A title and subtitle with Off | 5 sec | 10 sec on the right.
-    private func countdownRow(_ title: String, _ subtitle: String, selection: Binding<CountdownChoice>) -> some View {
-        Picker(selection: selection) {
-            ForEach(CountdownChoice.allCases, id: \.self) { choice in
-                Text(choice.shortName)
-                    .accessibilityLabel(choice.spokenName)
-                    .tag(choice)
-            }
-        } label: {
-            Text(title)
-            Text(subtitle)
+    /// A title with Off | 5 sec | 10 sec on the right; `detail` is the tooltip.
+    private func countdownRow(
+        _ symbol: String,
+        _ title: String,
+        _ detail: String,
+        selection: Binding<CountdownChoice>
+    ) -> some View {
+        CobaltRow(symbol: symbol, title: title) {
+            CobaltSegmented(
+                title: title,
+                selection: selection,
+                options: CountdownChoice.allCases.map { .init(value: $0, title: $0.shortName, spoken: $0.spokenName) }
+            )
         }
-        .pickerStyle(.segmented)
-        .fixedSize()
+        .help(detail)
     }
 
-    private func soundRow(_ title: String, selection: Binding<SoundChoice>, previewLabel: String) -> some View {
-        LabeledContent(title) {
+    private func soundRow(
+        _ symbol: String,
+        _ title: String,
+        selection: Binding<SoundChoice>,
+        previewLabel: String
+    ) -> some View {
+        CobaltRow(symbol: symbol, title: title) {
             HStack(spacing: 8) {
-                Picker(title, selection: selection) {
-                    ForEach(SoundChoice.allCases, id: \.self) { choice in
-                        Text(choice.displayName).tag(choice)
-                    }
-                }
-                .labelsHidden()
-                // Trailing, so both pop-ups' arrows sit in one column beside the Preview buttons.
-                .frame(width: 150, alignment: .trailing)
+                CobaltMenuPicker(
+                    title: title,
+                    selection: selection,
+                    options: SoundChoice.allCases.map { ($0, $0.displayName) }
+                )
                 Button {
                     player.preview(selection.wrappedValue)
                 } label: {
-                    Label(previewLabel, systemImage: "play.circle")
-                        .labelStyle(.iconOnly)
+                    Image(systemName: "play.fill")
                 }
+                .buttonStyle(CobaltRoundButtonStyle())
                 .disabled(selection.wrappedValue == .none)
                 .help("Play at the current volume")
+                .accessibilityLabel(previewLabel)
             }
         }
     }
