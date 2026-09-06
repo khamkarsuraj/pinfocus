@@ -24,6 +24,12 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      job:
+        description: Which build to run
+        type: choice
+        options: [both, testflight, direct]
+        default: both
 
 concurrency:
   group: release-${{ github.ref }}
@@ -32,6 +38,7 @@ concurrency:
 jobs:
   testflight:
     name: Archive and upload to TestFlight
+    if: inputs.job != 'direct'  # a tag push has no input, so both jobs run
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -97,6 +104,7 @@ jobs:
 
   direct:
     name: Notarized direct-download build
+    if: inputs.job != 'testflight'
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
