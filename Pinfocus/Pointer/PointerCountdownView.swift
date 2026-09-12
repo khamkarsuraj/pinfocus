@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bubble beside the pointer (#75): a small ring and "Break in 3" on the pin's surface, as a capsule.
+/// The bubble beside the pointer (#75): a small ring and "Break in 3" on the pin's capsule surface.
 ///
 /// The ring empties a step each second in the accent colour, softer when a break is the phase running out,
 /// as on the pin (FR-17). The number uses monospaced digits so the bubble keeps its width as it counts (it
@@ -18,17 +18,17 @@ struct PointerCountdownView: View {
 
     /// A break is what is running out when focus is next.
     private var ringColor: Color {
-        countdown.upcoming == .focus ? accent.opacity(0.45) : accent
+        countdown.upcoming == .focus ? accent.opacity(0.55) : accent
     }
 
     var body: some View {
         HStack(spacing: 7) {
             ZStack {
                 Circle()
-                    .stroke(Color.primary.opacity(0.12), lineWidth: 2.5)
+                    .stroke(Color.primary.opacity(0.2), lineWidth: 2)
                 Circle()
                     .trim(from: 0, to: countdown.fraction)
-                    .stroke(ringColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .stroke(ringColor, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
             .frame(width: 13, height: 13)
@@ -37,11 +37,11 @@ struct PointerCountdownView: View {
                 Text(countdown.lead)
                 number
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 13, weight: .bold))
             .lineLimit(1)
             .fixedSize()
         }
-        .padding(.leading, 9)
+        .padding(.leading, 8)
         .padding(.trailing, 12)
         .frame(height: Self.height)
         .modifier(PinSurface(forceSolid: solidSurface))
