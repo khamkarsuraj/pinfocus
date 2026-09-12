@@ -44,7 +44,7 @@ struct PointerCountdownView: View {
         .padding(.leading, 9)
         .padding(.trailing, 12)
         .frame(height: Self.height)
-        .modifier(PinSurface(forceSolid: solidSurface, cornerRadius: Self.height / 2))
+        .modifier(PinSurface(forceSolid: solidSurface))
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: countdown.seconds)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(countdown.spoken)
