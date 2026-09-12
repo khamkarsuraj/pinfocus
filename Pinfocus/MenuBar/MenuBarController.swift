@@ -287,7 +287,14 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         // Reduce Motion: the popover appears in place instead of growing out of the chip (#27).
         popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         popover.delegate = self
-        let view = PopoverView(engine: engine, settings: settings, dismiss: { [weak popover] in popover?.performClose(nil) })
+        // Cobalt's popover is dark glass in both appearances; the hosting controller tints it.
+        popover.appearance = NSAppearance(named: .darkAqua)
+        let view = PopoverView(
+            engine: engine,
+            settings: settings,
+            dismiss: { [weak popover] in popover?.performClose(nil) },
+            drawsTint: false
+        )
         let host = PopoverHostingController(rootView: view)
         host.popover = popover
         popover.contentViewController = host
@@ -329,9 +336,24 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 }
 
-/// Hosts the popover content and closes it on Escape.
+/// Hosts the popover content, closes it on Escape, and lays Cobalt's night tint over the popover's own
+/// material. The tint goes in the popover's frame view, behind the content, so the arrow takes it too.
 private final class PopoverHostingController: NSHostingController<PopoverView> {
     weak var popover: NSPopover?
+    private let tint: NSView = {
+        let view = NSView()
+        view.wantsLayer = true
+        view.layer?.backgroundColor = PopoverView.tint.cgColor
+        view.autoresizingMask = [.width, .height]
+        return view
+    }()
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        guard tint.superview == nil, let frameView = view.window?.contentView?.superview else { return }
+        tint.frame = frameView.bounds
+        frameView.addSubview(tint, positioned: .below, relativeTo: frameView.subviews.first)
+    }
 
     override func cancelOperation(_ sender: Any?) {
         popover?.performClose(sender)
