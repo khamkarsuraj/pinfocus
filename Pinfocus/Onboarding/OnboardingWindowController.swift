@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 /// The onboarding window: 620×440, centred, closable but not resizable, with a transparent title bar so
-/// the content runs up to the traffic lights (Screens › Onboarding). Closing it with the red button
+/// the cobalt backdrop runs up to the traffic lights. Closing it with the red button
 /// counts as Skip, so a user who dismisses it still gets a pin and is never asked again.
 @MainActor
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
@@ -23,6 +23,8 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         window.title = OnboardingCopy.welcomeTitle
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
+        // Cobalt is dark in both appearances.
+        window.appearance = NSAppearance(named: .darkAqua)
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.isExcludedFromWindowsMenu = true
