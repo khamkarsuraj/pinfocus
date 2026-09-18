@@ -11,70 +11,70 @@ struct ResultStep: View {
     @Binding var lengths: SuggestedLengths
 
     var body: some View {
-        VStack(spacing: 22) {
-            VStack(spacing: 6) {
+        VStack(spacing: 14) {
+            VStack(spacing: 2) {
                 Text(OnboardingCopy.resultLead)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .center, spacing: 22) {
+                    .font(.system(size: 12))
+                    .foregroundStyle(Cobalt.secondaryText)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     BigNumber(time: estimate.perDay, period: OnboardingCopy.perDay)
-                    Rectangle()
-                        .fill(.primary.opacity(0.14))
-                        .frame(width: 1, height: 28)
+                    Text("·")
+                        .font(Cobalt.headline(30))
+                        .foregroundStyle(Cobalt.text)
                     BigNumber(time: estimate.perWeek, period: OnboardingCopy.perWeek)
                 }
                 Text(OnboardingCopy.resultTrail)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Cobalt.secondaryText)
             }
             // One sentence of static text for VoiceOver instead of two big numbers and a trail (#28).
             .accessibilityRepresentation { Text(estimate.sentence) }
 
-            lengthsCard
-            VStack(spacing: 4) {
+            lengthRows
+            VStack(spacing: 2) {
                 Text(OnboardingCopy.resultWhy)
                 Text(OnboardingCopy.resultFootnote)
             }
             .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Cobalt.secondaryText)
             .multilineTextAlignment(.center)
+            .frame(maxWidth: 420)
         }
-        .padding(.horizontal, 60)
     }
 
-    /// Focus, short break and long break as steppers, the way Settings › Timer shows them.
-    private var lengthsCard: some View {
-        VStack(spacing: 0) {
+    /// Focus, short break and long break with − and +, the way Settings › Timer shows them.
+    private var lengthRows: some View {
+        VStack(spacing: 6) {
             LengthRow(OnboardingCopy.focusLabel, value: $lengths.focusMinutes)
-            Divider()
             LengthRow(OnboardingCopy.shortBreakLabel, value: $lengths.shortBreakMinutes)
-            Divider()
             LengthRow(OnboardingCopy.longBreakLabel, detail: OnboardingCopy.longBreakDetail, value: $lengths.longBreakMinutes)
         }
-        .frame(maxWidth: 440)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.1)))
+        .frame(width: 400)
     }
 }
 
-/// "2.1" large with "hours a day" beside it.
+/// "2.1 hours" heavy with "a day" small beside it.
 private struct BigNumber: View {
     let time: PhoneTimeEstimate.FormattedTime
     let period: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text(time.number)
-                .font(.system(size: 40, weight: .bold))
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(time.text)
+                .font(Cobalt.headline(30))
+                .kerning(-0.6)
                 .monospacedDigit()
-            Text("\(time.unit) \(period)")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Cobalt.text)
+            Text(period)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Cobalt.secondaryText)
         }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
-/// One row of the lengths card: label, optional grey detail, then "25 min" and a stepper.
+/// One glass row of the lengths: label, optional grey detail, then "25 min" with − and +.
 private struct LengthRow: View {
     let title: String
     var detail: String?
@@ -87,24 +87,35 @@ private struct LengthRow: View {
     }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Cobalt.text)
             if let detail {
-                Text(detail).foregroundStyle(.secondary)
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Cobalt.secondaryText)
             }
             Spacer()
-            Text("\(value) min")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            Stepper(title, value: $value, in: TimerSettingsView.minuteRange)
-                .labelsHidden()
-                .accessibilityValue("\(value) minutes")
+            CobaltStepper(
+                title: title,
+                value: $value,
+                range: TimerSettingsView.minuteRange,
+                text: "\(value) min",
+                spoken: "\(value) minutes",
+                buttonSize: 28,
+                fontSize: 13
+            )
         }
-        .font(.system(size: 13))
-        .padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .frame(height: 38)
+        .cobaltGlass(in: shape, fill: 0.08, border: 0.1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 }
 
 // MARK: - Step 5
@@ -114,17 +125,13 @@ struct PlacePinStep: View {
     let accent: Color
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
+            DesktopIllustration(accent: accent)
             VStack(spacing: 6) {
                 StepTitle(text: OnboardingCopy.placePinTitle)
-                Text(bodyText)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                StepBody(text: bodyText)
             }
-            DesktopIllustration(accent: accent)
         }
-        .padding(.horizontal, 50)
     }
 
     private var bodyText: String {
@@ -132,83 +139,67 @@ struct PlacePinStep: View {
     }
 }
 
-/// A 440×200 sketch of a desktop: the menu bar with a ringed chip, a window, and a pin with a drag hint
-/// (Screens › Onboarding — Place your first pin). Decorative, hidden from VoiceOver.
+/// A 360×150 sketch of a desktop: the menu bar with the chip, and a floating pin with a drag hint under
+/// it. Decorative, hidden from VoiceOver.
 private struct DesktopIllustration: View {
     let accent: Color
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(.quaternary.opacity(0.5))
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(.primary.opacity(0.1))
+        ZStack(alignment: .topTrailing) {
+            LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom)
 
             // Menu bar with the chip and the clock.
             HStack(spacing: 10) {
                 Spacer()
                 Text("25:00")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+                    .font(.system(size: 10, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Cobalt.night)
                     .padding(.horizontal, 6)
-                    .frame(height: 16)
-                    .background(.primary, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(accent, lineWidth: 2).padding(-3))
+                    .frame(height: 15)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 Text("9:41 AM")
                     .font(.system(size: 10))
+                    .foregroundStyle(Cobalt.secondaryText)
             }
             .padding(.horizontal, 10)
             .frame(height: 22)
-
-            // A window.
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-                .shadow(color: .black.opacity(0.1), radius: 9, y: 6)
-                .frame(width: 250, height: 170)
-                .offset(x: 24, y: 48)
+            .background(Cobalt.glass.opacity(0.55))
 
             // The pin.
-            HStack(spacing: 9) {
+            HStack(spacing: 10) {
                 ZStack {
-                    Circle().stroke(.primary.opacity(0.1), lineWidth: 3.5)
-                    Circle().stroke(accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    Circle().stroke(.white.opacity(0.25), lineWidth: 3)
+                    Circle().stroke(accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 }
-                .frame(width: 30, height: 30)
-                VStack(alignment: .leading, spacing: 2) {
+                .frame(width: 27, height: 27)
+                VStack(alignment: .leading, spacing: 0) {
                     Text("25:00")
-                        .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 18, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Cobalt.text)
                     Text("Ready · 1 of 4")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Cobalt.secondaryText)
                 }
             }
-            .padding(.horizontal, 10)
-            .frame(width: 150, height: 54)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.primary.opacity(0.12)))
-            .shadow(color: .black.opacity(0.16), radius: 9, y: 6)
-            .offset(x: 440 - 150 - 16, y: 34)
-
-            // Dashed curve from under the pin down to the hint, with an arrow head at the end.
-            Path { path in
-                path.move(to: CGPoint(x: 346, y: 104))
-                path.addCurve(to: CGPoint(x: 302, y: 136), control1: CGPoint(x: 334, y: 126), control2: CGPoint(x: 322, y: 132))
-            }
-            .stroke(.secondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [3, 4]))
-            Path { path in
-                path.move(to: CGPoint(x: 308, y: 130))
-                path.addLine(to: CGPoint(x: 301, y: 137))
-                path.addLine(to: CGPoint(x: 310, y: 139))
-            }
-            .stroke(.secondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            .padding(EdgeInsets(top: 8, leading: 9, bottom: 8, trailing: 14))
+            .background(Cobalt.glass.opacity(0.6), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.22)))
+            .shadow(color: Color(cobaltHex: 0x04083C).opacity(0.5), radius: 15, y: 12)
+            .modifier(CobaltFloat())
+            .padding(.top, 40)
+            .padding(.trailing, 18)
 
             Text(OnboardingCopy.dragHint)
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .offset(x: 196, y: 148)
+                .foregroundStyle(Cobalt.secondaryText)
+                .padding(.top, 108)
+                .padding(.trailing, 30)
         }
-        .frame(width: 440, height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(width: 360, height: 150)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.2)))
         .accessibilityHidden(true)
     }
 }
