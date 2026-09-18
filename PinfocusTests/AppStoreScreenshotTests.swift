@@ -7,8 +7,8 @@ import Testing
 ///
 /// Runs only when `PINFOCUS_SCREENSHOT_DIR` names a directory; like `SurfaceSnapshotTests`, a relative
 /// value lands in the sandboxed test host's temporary directory. `Tools/appstore_screenshots.sh` runs it
-/// and copies the files out. Materials do not render offscreen, so the pin and popover use their solid
-/// surfaces here.
+/// and copies the files out. Materials do not render offscreen, so the pin uses its solid surface and
+/// the popover sits on solid night here.
 @MainActor
 struct AppStoreScreenshotTests {
     nonisolated static let directory = ProcessInfo.processInfo.environment["PINFOCUS_SCREENSHOT_DIR"]
@@ -61,7 +61,7 @@ struct AppStoreScreenshotTests {
                 .padding(.top, 150)
             })),
             ("4-settings-sounds", AnyView(Screenshot(caption: "Three gentle sounds.", wallpaper: .warm) {
-                SettingsWindowFrame {
+                CobaltWindowFrame(cornerRadius: 22) {
                     SettingsView()
                         .environmentObject(settings)
                         .environmentObject(engine)
@@ -72,9 +72,8 @@ struct AppStoreScreenshotTests {
                 .padding(.top, 100)
             })),
             ("5-onboarding-result", AnyView(Screenshot(caption: "See where the hours go.", wallpaper: .dusk) {
-                WindowFrame(title: nil) {
+                CobaltWindowFrame(cornerRadius: 16) {
                     OnboardingView(flow: resultFlow(), settings: settings, displayCount: 2)
-                        .frame(width: OnboardingView.size.width, height: OnboardingView.size.height)
                 }
                 .padding(.top, 150)
             })),
@@ -101,7 +100,10 @@ struct AppStoreScreenshotTests {
 
     /// Draws `view` at 1440×900 pt into a 2880×1800 px PNG in the light appearance.
     private static func render<V: View>(_ view: V, to url: URL) throws {
-        let host = NSHostingView(rootView: view.frame(width: canvas.width, height: canvas.height))
+        // Cobalt's glass draws nothing offscreen, so the rows and pills render as the wash they have before macOS 26.
+        let host = NSHostingView(
+            rootView: view.frame(width: canvas.width, height: canvas.height).environment(\.isOnCobaltGlass, true)
+        )
         host.appearance = NSAppearance(named: .aqua)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: canvas),
@@ -218,16 +220,16 @@ private struct MenuBarStrip: View {
     }
 }
 
-/// A popover body with the arrow pointing up at the chip.
+/// A popover body with the arrow pointing up at the chip, on the solid night the glass tints towards.
 private struct PopoverCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(spacing: -1) {
-            Triangle().fill(Color(nsColor: .windowBackgroundColor)).frame(width: 24, height: 12)
+            Triangle().fill(Cobalt.night).frame(width: 24, height: 12)
             content()
-                .background(Color(nsColor: .windowBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Cobalt.night)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .shadow(color: .black.opacity(0.3), radius: 24, y: 10)
         .padding(.top, 150)
@@ -261,35 +263,6 @@ private struct DisplayFrame<Content: View>: View {
     }
 }
 
-/// A titled macOS window around a view: traffic lights, an optional centred title, window background and
-/// shadow.
-private struct WindowFrame<Content: View>: View {
-    let title: String?
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                TrafficLights()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 14)
-                if let title {
-                    Text(title).font(.system(size: 13, weight: .semibold))
-                }
-            }
-            .frame(height: 38)
-            .background(Color(nsColor: .windowBackgroundColor))
-            Divider()
-            content()
-                .background(Color(nsColor: .windowBackgroundColor))
-        }
-        .fixedSize()
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
-        .padding(.top, 150)
-    }
-}
-
 /// The close, minimise and zoom buttons.
 private struct TrafficLights: View {
     var body: some View {
@@ -302,8 +275,9 @@ private struct TrafficLights: View {
     }
 }
 
-/// The Settings window: the real view with the traffic lights over its clear title bar.
-private struct SettingsWindowFrame<Content: View>: View {
+/// A Cobalt window, Settings or onboarding: the real view with the traffic lights over its clear title bar.
+private struct CobaltWindowFrame<Content: View>: View {
+    let cornerRadius: CGFloat
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -313,7 +287,7 @@ private struct SettingsWindowFrame<Content: View>: View {
                     .padding(.leading, 14)
                     .frame(height: 38)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
             .padding(.top, 150)
     }

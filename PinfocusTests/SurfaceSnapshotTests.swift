@@ -11,10 +11,9 @@ import Testing
 ///
 ///     TEST_RUNNER_PINFOCUS_SNAPSHOT_DIR=snapshots xcodebuild … test -only-testing:PinfocusTests/SurfaceSnapshotTests
 ///
-/// Files are named `<surface>-<light|dark>.png`. Materials and Liquid Glass need a real window behind
-/// them, so the glass pin renders on the window background colour with its text in the light-backdrop
-/// colour whatever the appearance; judge its material and dark text in the app, and its colours from the
-/// `-solid` (Reduce Transparency) variant here.
+/// Files are named `<surface>-<light|dark>.png`. Settings, onboarding and the popover are Cobalt in both.
+/// Liquid Glass needs a real window behind it, so judge the colours of the pins and pointer countdowns
+/// from the `-solid` (Reduce Transparency) variants here and their glass in the app.
 @MainActor
 struct SurfaceSnapshotTests {
     nonisolated static let directory = ProcessInfo.processInfo.environment["PINFOCUS_SNAPSHOT_DIR"]
@@ -104,7 +103,10 @@ struct SurfaceSnapshotTests {
 
     /// Draws `view` at its fitting size on the window background in the given appearance and writes a PNG.
     private static func render<V: View>(_ view: V, appearance: NSAppearance.Name, to url: URL) throws {
-        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+        // Cobalt's glass draws nothing offscreen, so the rows and pills render as the wash they have before macOS 26.
+        let host = NSHostingView(
+            rootView: view.environment(\.isOnCobaltGlass, true).background(Color(nsColor: .windowBackgroundColor))
+        )
         host.appearance = NSAppearance(named: appearance)
         let size = host.fittingSize
         let window = NSWindow(

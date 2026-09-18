@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- A new look, Cobalt: Settings, onboarding and the popover are dark glass over a deep blue backdrop with heavy headlines, wide rows, white check toggles and pill buttons, in light and dark mode alike
+- Settings switches panes with a pill tab bar at the foot of the window instead of a sidebar; Timer, Pins and Appearance open with a live pin
+- Pins are capsules at every size, with a bolder time and ring
+- Settings › Appearance offers six theme swatches beside the colour well
+- Holding − or + on a timer length keeps stepping instead of needing a click per minute (macOS 14 and later)
+- On macOS 26, the Settings rows, tab bar and preview pin and the onboarding cards and length rows are Liquid Glass, in the same colours
+- The popover is a little wider (300 pt) and stays dark over any wallpaper
+
 ## 0.2 (2026-12-20)
 
 - Settings › Timer: the default lengths are 30 / 5 / 15 minutes and 4 rounds, listed under "Defaults" with a Restore button
