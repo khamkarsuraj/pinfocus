@@ -48,10 +48,17 @@ struct CobaltFloat: ViewModifier {
     func body(content: Content) -> some View {
         content
             .offset(y: isUp ? -6 : 0)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) { isUp = true }
-            }
+            .onAppear { float(!reduceMotion) }
+            .onChange(of: reduceMotion) { float(!$0) }
+    }
+
+    /// Starts the float, or settles the hero back when Reduce Motion comes on while it shows.
+    private func float(_ floats: Bool) {
+        if floats {
+            withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) { isUp = true }
+        } else if isUp {
+            withAnimation(.easeOut(duration: 0.2)) { isUp = false }
+        }
     }
 }
 
