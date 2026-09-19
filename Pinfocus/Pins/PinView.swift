@@ -104,6 +104,7 @@ struct PinView: View {
         }
         .frame(width: size.dimensions.width, height: size.dimensions.height)
         .modifier(PinSurface(forceSolid: solidSurface))
+        .opacity(isPaused ? 0.72 : 1)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .contain)
