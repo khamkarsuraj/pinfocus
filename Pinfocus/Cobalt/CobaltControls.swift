@@ -279,5 +279,6 @@ struct CobaltMenuPicker<Value: Hashable>: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(title)
+        .accessibilityValue(options.first { $0.value == selection }?.title ?? "")
     }
 }
