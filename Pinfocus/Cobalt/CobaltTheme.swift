@@ -15,8 +15,8 @@ enum Cobalt {
     static let text = Color.white
     static let secondaryText = Color(cobaltHex: 0xD3D9FF)
 
-    /// The theme swatches offered in Settings › Appearance.
-    static let themeSwatches = ["#8FE3FF", "#FFD166", "#A8FFB0", "#FF9EC7", "#C7B8FF", "#FFFFFF"]
+    /// The theme swatches offered in Settings › Appearance: mid-tones, so each reads on a light and a dark pin.
+    static let themeSwatches = ["#0A9BD6", "#DB7A00", "#1FA85C", "#EE4B93", "#8F73FF", "#007AFF"]
 
     /// Night on a light accent, white on a dark one, so a label on the accent always reads.
     static func onAccent(_ accent: NSColor) -> Color {

@@ -30,4 +30,10 @@ struct HexColorTests {
         #expect(ThemeColorContrast.isLegible("#000080") == false) // 1.3 on black
         #expect(ThemeColorContrast.isLegible("not a colour") == false)
     }
+
+    @Test func everyOfferedSwatchIsLegible() {
+        for hex in Cobalt.themeSwatches {
+            #expect(ThemeColorContrast.isLegible(hex), "\(hex) reads on a light and a dark pin")
+        }
+    }
 }
