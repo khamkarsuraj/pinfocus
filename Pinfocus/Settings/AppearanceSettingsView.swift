@@ -54,6 +54,12 @@ struct AppearanceSettingsView: View {
         }
     }
 
+    /// What VoiceOver calls each of `Cobalt.themeSwatches`, in place of its hex code.
+    private static let swatchNames = [
+        "#0A9BD6": "Cyan", "#DB7A00": "Amber", "#1FA85C": "Green",
+        "#EE4B93": "Pink", "#8F73FF": "Violet", "#007AFF": "Blue",
+    ]
+
     /// One 24 pt swatch; the chosen one wears a white ring.
     private func swatch(_ hex: String) -> some View {
         let isSelected = settings.themeColor.caseInsensitiveCompare(hex) == .orderedSame
@@ -71,7 +77,7 @@ struct AppearanceSettingsView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Theme colour \(hex)")
+        .accessibilityLabel("Theme colour \(Self.swatchNames[hex] ?? hex)")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
