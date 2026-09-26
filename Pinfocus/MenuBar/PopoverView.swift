@@ -8,7 +8,7 @@ import SwiftUI
 struct PopoverView: View {
     static let width: CGFloat = 300
     /// The night tint of the glass, also laid behind the popover's arrow by `MenuBarController`.
-    static let tint = NSColor(srgbRed: 8 / 255, green: 12 / 255, blue: 48 / 255, alpha: 0.62)
+    static let tint = NSColor(Cobalt.glass).withAlphaComponent(0.62)
 
     @ObservedObject var engine: TimerEngine
     @ObservedObject var settings: SettingsStore
