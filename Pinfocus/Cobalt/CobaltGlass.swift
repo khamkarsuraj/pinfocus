@@ -20,12 +20,15 @@ private struct CobaltGlass<S: InsettableShape>: ViewModifier {
     let interactive: Bool
 
     @Environment(\.isOnCobaltGlass) private var isOnGlass
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         if #available(macOS 26, *), !isOnGlass {
             content
                 .environment(\.isOnCobaltGlass, true)
                 .glassEffect(Glass.clear.tint(.white.opacity(fill)).interactive(interactive), in: shape)
+                // Glass has its own edge; Increase Contrast still gets the hairline.
+                .overlay(shape.strokeBorder(.white.opacity(contrast == .increased ? border : 0)))
         } else {
             content
                 .background(Color.white.opacity(fill), in: shape)
