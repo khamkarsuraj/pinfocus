@@ -83,6 +83,7 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | `Pinfocus/App` | `PinfocusApp` (SwiftUI lifecycle) and `AppDelegate` (owns every controller) |
 | `Pinfocus/Timer` | `TimerEngine`, the single source of truth, plus its clock and tick source |
 | `Pinfocus/Settings` | `SettingsStore`, `UserDefaults`-backed with registered defaults, and the Settings window |
+| `Pinfocus/Cobalt` | The shared Cobalt look: theme colours and fonts, the backdrop, glass surfaces, Settings rows, and the toggle, stepper, segmented and button styles |
 | `Pinfocus/Pins` | Floating pin panels, one per display, with the right-click menu |
 | `Pinfocus/MenuBar` | Status item chip (a template image, so it matches the menu bar), the popover and the fallback menu |
 | `Pinfocus/Pointer` | The countdown bubble that follows the pointer through the last 5 or 10 seconds of a phase |
