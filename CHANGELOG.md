@@ -6,7 +6,7 @@
 - Settings switches panes with a pill tab bar at the foot of the window instead of a sidebar; Timer, Pins and Appearance open with a live pin
 - Pins are capsules at every size, with a bolder time and ring
 - Settings › Appearance offers six theme swatches beside the colour well
-- Holding − or + on a timer length keeps stepping instead of needing a click per minute (macOS 14 and later)
+- The − and + on a timer length are round buttons; holding one keeps stepping on macOS 14 and later, and steps once a click on macOS 13
 - On macOS 26, the Settings rows, tab bar and preview pin and the onboarding cards and length rows are Liquid Glass, in the same colours
 - The popover is a little wider (300 pt) and stays dark over any wallpaper
 
