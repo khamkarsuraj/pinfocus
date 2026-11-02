@@ -82,7 +82,9 @@ final class SettingsStore: ObservableObject {
         Keys.roundsPerSet: 4,
         Keys.autoStartNextPhase: false,
         Keys.pinsVisible: true,
-        // Placeholder until the "all displays by default?" open question is decided.
+        // Decided in #14: pins show on every display by default. The product goal is the same timer
+        // on every screen; users who want a clean desktop use menu-bar-only mode or "Hide pins", and
+        // per-display off (FR-14) is a v1.1 refinement.
         Keys.showOnAllDisplays: true,
         Keys.pinSize: PinSize.regular.rawValue,
         Keys.pinOpacity: 1.0,
