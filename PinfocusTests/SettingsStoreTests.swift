@@ -1,0 +1,172 @@
+import Combine
+import CoreGraphics
+import Foundation
+import Testing
+@testable import Pinfocus
+
+@MainActor
+struct SettingsStoreTests {
+    /// Fresh, isolated defaults per test so nothing leaks into `UserDefaults.standard`.
+    private func makeDefaults() -> UserDefaults {
+        let suite = "app.pinfocus.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    @Test func defaultsMatchPRD() {
+        let store = SettingsStore(userDefaults: makeDefaults())
+        #expect(store.focusMinutes == 25)
+        #expect(store.shortBreakMinutes == 5)
+        #expect(store.longBreakMinutes == 15)
+        #expect(store.roundsPerSet == 4)
+        #expect(store.autoStartNextPhase == false)
+
+        #expect(store.pinsVisible == true)
+        #expect(store.showOnAllDisplays == true)
+        #expect(store.pinSize == .regular)
+        #expect(store.pinOpacity == 1.0)
+        #expect(store.pinPositions.isEmpty)
+        #expect(store.enabledDisplays.isEmpty)
+
+        #expect(store.menuBarOnly == false)
+        #expect(store.showDockIcon == true)
+        #expect(store.chipColorMode == .systemAccent)
+        #expect(store.themeColor == "#007AFF")
+
+        #expect(store.focusEndSound == .bell)
+        #expect(store.breakEndSound == .chime)
+        #expect(store.volume == 0.7)
+        #expect(store.muted == false)
+        #expect(store.tickLast10Seconds == false)
+        #expect(store.respectDoNotDisturb == true)
+
+        #expect(store.launchAtLogin == false)
+        #expect(store.hasCompletedOnboarding == false)
+        #expect(store.phonePickupsPerHour == 4)
+        #expect(store.minutesPerPickup == 3)
+        #expect(store.workHoursPerDay == 8)
+    }
+
+    @Test func defaultsComeFromRegistrationNotFromStorage() {
+        // The registration domain is process-wide, so the test host has already registered.
+        // What we can verify: a fresh suite reads the defaults while nothing was written to it.
+        let suite = "app.pinfocus.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        SettingsStore.registerDefaults(in: defaults)
+        #expect(defaults.integer(forKey: SettingsStore.Keys.focusMinutes) == 25)
+        #expect(defaults.bool(forKey: SettingsStore.Keys.respectDoNotDisturb) == true)
+        #expect(defaults.persistentDomain(forName: suite)?[SettingsStore.Keys.focusMinutes] == nil)
+
+        let store = SettingsStore(userDefaults: defaults)
+        #expect(store.focusMinutes == 25)
+        #expect(defaults.persistentDomain(forName: suite)?[SettingsStore.Keys.focusMinutes] == nil)
+    }
+
+    @Test func everyKeyHasARegisteredDefault() {
+        #expect(Set(SettingsStore.Keys.all) == Set(SettingsStore.defaults.keys))
+        #expect(SettingsStore.Keys.all.count == Set(SettingsStore.Keys.all).count)
+    }
+
+    @Test func roundTripsEveryProperty() {
+        let defaults = makeDefaults()
+        let store = SettingsStore(userDefaults: defaults)
+
+        store.focusMinutes = 50
+        store.shortBreakMinutes = 10
+        store.longBreakMinutes = 30
+        store.roundsPerSet = 3
+        store.autoStartNextPhase = true
+
+        store.pinsVisible = false
+        store.showOnAllDisplays = false
+        store.pinSize = .compact
+        store.pinOpacity = 0.4
+        store.pinPositions = [1: CGPoint(x: 10, y: 20), 2: CGPoint(x: 30.5, y: 40.25)]
+        store.enabledDisplays = [1, 2]
+
+        store.menuBarOnly = true
+        store.showDockIcon = false
+        store.chipColorMode = .theme
+        store.themeColor = "#FF8800"
+
+        store.focusEndSound = .singingBowl
+        store.breakEndSound = .none
+        store.volume = 0.25
+        store.muted = true
+        store.tickLast10Seconds = true
+        store.respectDoNotDisturb = false
+
+        store.launchAtLogin = true
+        store.hasCompletedOnboarding = true
+        store.phonePickupsPerHour = 7
+        store.minutesPerPickup = 2
+        store.workHoursPerDay = 6
+
+        // A second store over the same defaults must see every value.
+        let reloaded = SettingsStore(userDefaults: defaults)
+        #expect(reloaded.focusMinutes == 50)
+        #expect(reloaded.shortBreakMinutes == 10)
+        #expect(reloaded.longBreakMinutes == 30)
+        #expect(reloaded.roundsPerSet == 3)
+        #expect(reloaded.autoStartNextPhase == true)
+
+        #expect(reloaded.pinsVisible == false)
+        #expect(reloaded.showOnAllDisplays == false)
+        #expect(reloaded.pinSize == .compact)
+        #expect(reloaded.pinOpacity == 0.4)
+        #expect(reloaded.pinPositions == [1: CGPoint(x: 10, y: 20), 2: CGPoint(x: 30.5, y: 40.25)])
+        #expect(reloaded.enabledDisplays == [1, 2])
+
+        #expect(reloaded.menuBarOnly == true)
+        #expect(reloaded.showDockIcon == false)
+        #expect(reloaded.chipColorMode == .theme)
+        #expect(reloaded.themeColor == "#FF8800")
+
+        #expect(reloaded.focusEndSound == .singingBowl)
+        #expect(reloaded.breakEndSound == SoundChoice.none)
+        #expect(reloaded.volume == 0.25)
+        #expect(reloaded.muted == true)
+        #expect(reloaded.tickLast10Seconds == true)
+        #expect(reloaded.respectDoNotDisturb == false)
+
+        #expect(reloaded.launchAtLogin == true)
+        #expect(reloaded.hasCompletedOnboarding == true)
+        #expect(reloaded.phonePickupsPerHour == 7)
+        #expect(reloaded.minutesPerPickup == 2)
+        #expect(reloaded.workHoursPerDay == 6)
+    }
+
+    @Test func unknownEnumRawValueFallsBackToDefault() {
+        let defaults = makeDefaults()
+        defaults.set("laser", forKey: SettingsStore.Keys.pinSize)
+        defaults.set("kazoo", forKey: SettingsStore.Keys.focusEndSound)
+        let store = SettingsStore(userDefaults: defaults)
+        #expect(store.pinSize == .regular)
+        #expect(store.focusEndSound == .bell)
+    }
+
+    @Test func timerConfigurationReflectsSettings() {
+        let store = SettingsStore(userDefaults: makeDefaults())
+        #expect(store.timerConfiguration == .default)
+        store.focusMinutes = 45
+        store.roundsPerSet = 2
+        #expect(store.timerConfiguration.focusDuration == 45 * 60)
+        #expect(store.timerConfiguration.roundsPerSet == 2)
+    }
+
+    @Test func timerConfigurationPublisherEmitsOnChange() {
+        let store = SettingsStore(userDefaults: makeDefaults())
+        var received: [TimerConfiguration] = []
+        let cancellable = store.timerConfigurationPublisher.sink { received.append($0) }
+        store.longBreakMinutes = 20
+        store.longBreakMinutes = 20 // duplicate, filtered
+        #expect(received.count == 2)
+        var expected = TimerConfiguration.default
+        expected.longBreakDuration = 20 * 60
+        #expect(received.first == .default)
+        #expect(received.last == expected)
+        cancellable.cancel()
+    }
+}
