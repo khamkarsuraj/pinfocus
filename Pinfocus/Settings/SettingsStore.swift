@@ -193,10 +193,10 @@ final class SettingsStore: ObservableObject {
 
     /// The engine configuration implied by the current timer settings.
     var timerConfiguration: TimerConfiguration {
-        TimerConfiguration(
-            focusDuration: TimeInterval(focusMinutes * 60),
-            shortBreakDuration: TimeInterval(shortBreakMinutes * 60),
-            longBreakDuration: TimeInterval(longBreakMinutes * 60),
+        Self.makeTimerConfiguration(
+            focusMinutes: focusMinutes,
+            shortBreakMinutes: shortBreakMinutes,
+            longBreakMinutes: longBreakMinutes,
             roundsPerSet: roundsPerSet,
             autoStartNextPhase: autoStartNextPhase
         )
@@ -204,21 +204,47 @@ final class SettingsStore: ObservableObject {
 
     /// Emits whenever any timer-related setting changes.
     var timerConfigurationPublisher: AnyPublisher<TimerConfiguration, Never> {
-        Publishers.CombineLatest(
-            Publishers.CombineLatest3($focusMinutes, $shortBreakMinutes, $longBreakMinutes),
-            Publishers.CombineLatest($roundsPerSet, $autoStartNextPhase)
+        let durations: AnyPublisher<Minutes, Never> = Publishers
+            .CombineLatest3($focusMinutes, $shortBreakMinutes, $longBreakMinutes)
+            .map { focus, short, long in Minutes(focus: focus, shortBreak: short, longBreak: long) }
+            .eraseToAnyPublisher()
+        let rounds: AnyPublisher<(Int, Bool), Never> = Publishers
+            .CombineLatest($roundsPerSet, $autoStartNextPhase)
+            .eraseToAnyPublisher()
+        return Publishers.CombineLatest(durations, rounds)
+            .map { (minutes: Minutes, rounds: (Int, Bool)) -> TimerConfiguration in
+                Self.makeTimerConfiguration(
+                    focusMinutes: minutes.focus,
+                    shortBreakMinutes: minutes.shortBreak,
+                    longBreakMinutes: minutes.longBreak,
+                    roundsPerSet: rounds.0,
+                    autoStartNextPhase: rounds.1
+                )
+            }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
+    private struct Minutes: Equatable {
+        var focus: Int
+        var shortBreak: Int
+        var longBreak: Int
+    }
+
+    private static func makeTimerConfiguration(
+        focusMinutes: Int,
+        shortBreakMinutes: Int,
+        longBreakMinutes: Int,
+        roundsPerSet: Int,
+        autoStartNextPhase: Bool
+    ) -> TimerConfiguration {
+        TimerConfiguration(
+            focusDuration: TimeInterval(focusMinutes * 60),
+            shortBreakDuration: TimeInterval(shortBreakMinutes * 60),
+            longBreakDuration: TimeInterval(longBreakMinutes * 60),
+            roundsPerSet: roundsPerSet,
+            autoStartNextPhase: autoStartNextPhase
         )
-        .map { durations, rounds in
-            TimerConfiguration(
-                focusDuration: TimeInterval(durations.0 * 60),
-                shortBreakDuration: TimeInterval(durations.1 * 60),
-                longBreakDuration: TimeInterval(durations.2 * 60),
-                roundsPerSet: rounds.0,
-                autoStartNextPhase: rounds.1
-            )
-        }
-        .removeDuplicates()
-        .eraseToAnyPublisher()
     }
 
     // MARK: - Helpers
