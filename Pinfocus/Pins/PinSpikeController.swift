@@ -82,6 +82,7 @@ private struct PinSpikeView: View {
                     .monospacedDigit()
                     .kerning(-0.5)
                     .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(isPaused ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 Text(subtitle)
                     .font(.system(size: 11))
@@ -89,7 +90,10 @@ private struct PinSpikeView: View {
             }
 
             Spacer(minLength: 0)
-
+        }
+        .padding(.horizontal, 14)
+        // Controls sit over the right edge on hover; the row itself never reflows, so the time never truncates.
+        .overlay(alignment: .trailing) {
             if isHovering {
                 HStack(spacing: 4) {
                     PinControlButton(
@@ -99,10 +103,10 @@ private struct PinSpikeView: View {
                     )
                     PinControlButton(systemName: "forward.end.fill", label: "Skip", action: engine.skip)
                 }
+                .padding(.trailing, 10)
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 14)
         .frame(width: PinSpikeController.regularSize.width, height: PinSpikeController.regularSize.height)
         .modifier(PinSurface())
         .opacity(isPaused ? 0.72 : 1)
@@ -169,7 +173,7 @@ private struct PinProgressRing: View {
     }
 }
 
-/// 28 pt round control that sits on the pin. Plain translucent fill, never a second material.
+/// 26 pt round control that sits over the pin's right edge. Plain translucent fill, never a second material.
 private struct PinControlButton: View {
     let systemName: String
     let label: String
@@ -180,7 +184,7 @@ private struct PinControlButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(.primary)
-                .frame(width: 28, height: 28)
+                .frame(width: 26, height: 26)
                 .background(.background.opacity(0.5), in: Circle())
                 .overlay(Circle().strokeBorder(.primary.opacity(0.12), lineWidth: 1))
                 .contentShape(Circle())
