@@ -64,8 +64,6 @@ private struct PinSpikeView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "pin.fill")
-                .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(timeString)
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
