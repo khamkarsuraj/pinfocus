@@ -6,10 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		A1000010 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = A1000009 /* KeyboardShortcuts */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		A1000020 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -25,22 +21,9 @@
 		A1000004 /* PinfocusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinfocusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A1000030 /* Exceptions for "Pinfocus" folder in "Pinfocus" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Pinfocus.entitlements,
-			);
-			target = A1000001 /* Pinfocus */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A1000005 /* Pinfocus */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				A1000030 /* Exceptions for "Pinfocus" folder in "Pinfocus" target */,
-			);
 			path = Pinfocus;
 			sourceTree = "<group>";
 		};
@@ -56,7 +39,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1000010 /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -109,7 +91,6 @@
 			);
 			name = Pinfocus;
 			packageProductDependencies = (
-				A1000009 /* KeyboardShortcuts */,
 			);
 			productName = Pinfocus;
 			productReference = A1000002 /* Pinfocus.app */;
@@ -166,9 +147,6 @@
 			);
 			mainGroup = A1000007;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				A100000A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000008 /* Products */;
 			projectDirPath = "";
@@ -504,24 +482,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		A100000A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
-			requirement = {
-				kind = exactVersion;
-				version = 3.1.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A1000009 /* KeyboardShortcuts */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A100000A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
-			productName = KeyboardShortcuts;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A1000000 /* Project object */;
 }

@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let settings: SettingsStore
     let engine: TimerEngine
 
-    private(set) var shortcuts: ShortcutController?
     private(set) var pinWindowController: PinWindowController?
     private(set) var menuBarController: MenuBarController?
     private(set) var soundPlayer: SoundPlayer?
@@ -26,10 +25,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         settings.timerConfigurationPublisher
             .sink { [engine] configuration in engine.configuration = configuration }
             .store(in: &cancellables)
-
-        let shortcuts = ShortcutController(engine: engine, settings: settings)
-        shortcuts.register()
-        self.shortcuts = shortcuts
 
         // Future owners (M2–M4). Stubs today so the ownership graph is in place.
         pinWindowController = PinWindowController(engine: engine, settings: settings)

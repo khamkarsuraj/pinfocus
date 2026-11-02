@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Remaining time is a pure function of `endDate` (running) or `pausedRemaining` (paused),
 /// never of counted ticks, so sleep/wake and clock changes need no correction (FR-3).
-/// Every surface (pins, chip, popover, shortcuts) observes this one object (design principle 2).
+/// Every surface (pins, chip, popover) observes this one object (design principle 2).
 @MainActor
 final class TimerEngine: ObservableObject {
     /// Emitted once when a phase ends by running out (not on `skip()` or `reset()`).
