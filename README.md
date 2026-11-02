@@ -19,8 +19,8 @@ Open `Pinfocus.xcodeproj` and run the `Pinfocus` scheme, or from the terminal:
 xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' build
 ```
 
-The shared scheme passes `--pin-spike`, which shows the bare floating panel from the pin spike (issue #4)
-until the real pin window controller lands.
+On launch the app shows a floating pin on every display (or the menu bar display only, when “All
+displays” is off). There is no main window; pins and the menu bar chip are the UI.
 
 ## Tests
 
