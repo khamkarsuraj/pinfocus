@@ -1,0 +1,247 @@
+import Combine
+import CoreGraphics
+import Foundation
+
+/// Pin size options (FR-10). Sizes are provisional until the pin spike (#4) decides them.
+enum PinSize: String, Codable, CaseIterable, Sendable {
+    case compact
+    case regular
+}
+
+/// How the menu bar chip is coloured (FR-17).
+enum ChipColorMode: String, Codable, CaseIterable, Sendable {
+    case systemAccent
+    case theme
+}
+
+/// Bundled sounds (FR-22). Files arrive in M4; the identifiers are fixed now so settings are stable.
+enum SoundChoice: String, Codable, CaseIterable, Sendable {
+    case bell
+    case chime
+    case singingBowl
+    case none
+}
+
+/// Identifier of a display, from `NSScreen`'s `NSScreenNumber` device description key.
+typealias DisplayID = UInt32
+
+/// Everything the app persists, backed by `UserDefaults`. All local, no network (NFR Privacy).
+///
+/// Every property has a default registered at launch via `registerDefaults()`, so the app works
+/// before onboarding or the Settings window exist. Controllers observe this one object.
+@MainActor
+final class SettingsStore: ObservableObject {
+    enum Keys {
+        // Timer
+        static let focusMinutes = "timer.focusMinutes"
+        static let shortBreakMinutes = "timer.shortBreakMinutes"
+        static let longBreakMinutes = "timer.longBreakMinutes"
+        static let roundsPerSet = "timer.roundsPerSet"
+        static let autoStartNextPhase = "timer.autoStartNextPhase"
+        // Pins
+        static let pinsVisible = "pins.visible"
+        static let showOnAllDisplays = "pins.showOnAllDisplays"
+        static let pinSize = "pins.size"
+        static let pinOpacity = "pins.opacity"
+        static let pinPositions = "pins.positions"
+        static let enabledDisplays = "pins.enabledDisplays"
+        // Menu bar
+        static let menuBarOnly = "menuBar.only"
+        static let showDockIcon = "menuBar.showDockIcon"
+        static let chipColorMode = "menuBar.chipColorMode"
+        static let themeColor = "menuBar.themeColor"
+        // Sounds
+        static let focusEndSound = "sounds.focusEnd"
+        static let breakEndSound = "sounds.breakEnd"
+        static let volume = "sounds.volume"
+        static let muted = "sounds.muted"
+        static let tickLast10Seconds = "sounds.tickLast10Seconds"
+        static let respectDoNotDisturb = "sounds.respectDoNotDisturb"
+        // General
+        static let launchAtLogin = "general.launchAtLogin"
+        static let hasCompletedOnboarding = "general.hasCompletedOnboarding"
+        static let phonePickupsPerHour = "onboarding.phonePickupsPerHour"
+        static let minutesPerPickup = "onboarding.minutesPerPickup"
+        static let workHoursPerDay = "onboarding.workHoursPerDay"
+
+        /// Every key, for tests and for a future "reset all settings" action.
+        static let all: [String] = [
+            focusMinutes, shortBreakMinutes, longBreakMinutes, roundsPerSet, autoStartNextPhase,
+            pinsVisible, showOnAllDisplays, pinSize, pinOpacity, pinPositions, enabledDisplays,
+            menuBarOnly, showDockIcon, chipColorMode, themeColor,
+            focusEndSound, breakEndSound, volume, muted, tickLast10Seconds, respectDoNotDisturb,
+            launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
+        ]
+    }
+
+    /// Default values for every key. Single place to change a default.
+    static let defaults: [String: Any] = [
+        Keys.focusMinutes: 25,
+        Keys.shortBreakMinutes: 5,
+        Keys.longBreakMinutes: 15,
+        Keys.roundsPerSet: 4,
+        Keys.autoStartNextPhase: false,
+        Keys.pinsVisible: true,
+        // Placeholder until the "all displays by default?" open question is decided.
+        Keys.showOnAllDisplays: true,
+        Keys.pinSize: PinSize.regular.rawValue,
+        Keys.pinOpacity: 1.0,
+        Keys.pinPositions: Data(),
+        Keys.enabledDisplays: Data(),
+        Keys.menuBarOnly: false,
+        Keys.showDockIcon: true,
+        Keys.chipColorMode: ChipColorMode.systemAccent.rawValue,
+        // sRGB hex; the system blue accent. Used only when `chipColorMode == .theme`.
+        Keys.themeColor: "#007AFF",
+        Keys.focusEndSound: SoundChoice.bell.rawValue,
+        Keys.breakEndSound: SoundChoice.chime.rawValue,
+        Keys.volume: 0.7,
+        Keys.muted: false,
+        Keys.tickLast10Seconds: false,
+        Keys.respectDoNotDisturb: true,
+        Keys.launchAtLogin: false,
+        Keys.hasCompletedOnboarding: false,
+        Keys.phonePickupsPerHour: 4,
+        Keys.minutesPerPickup: 3,
+        Keys.workHoursPerDay: 8,
+    ]
+
+    let userDefaults: UserDefaults
+
+    // MARK: Timer
+    @Published var focusMinutes: Int { didSet { set(focusMinutes, Keys.focusMinutes) } }
+    @Published var shortBreakMinutes: Int { didSet { set(shortBreakMinutes, Keys.shortBreakMinutes) } }
+    @Published var longBreakMinutes: Int { didSet { set(longBreakMinutes, Keys.longBreakMinutes) } }
+    @Published var roundsPerSet: Int { didSet { set(roundsPerSet, Keys.roundsPerSet) } }
+    @Published var autoStartNextPhase: Bool { didSet { set(autoStartNextPhase, Keys.autoStartNextPhase) } }
+
+    // MARK: Pins
+    @Published var pinsVisible: Bool { didSet { set(pinsVisible, Keys.pinsVisible) } }
+    @Published var showOnAllDisplays: Bool { didSet { set(showOnAllDisplays, Keys.showOnAllDisplays) } }
+    @Published var pinSize: PinSize { didSet { set(pinSize.rawValue, Keys.pinSize) } }
+    @Published var pinOpacity: Double { didSet { set(pinOpacity, Keys.pinOpacity) } }
+    @Published var pinPositions: [DisplayID: CGPoint] { didSet { setCodable(pinPositions, Keys.pinPositions) } }
+    @Published var enabledDisplays: Set<DisplayID> { didSet { setCodable(enabledDisplays, Keys.enabledDisplays) } }
+
+    // MARK: Menu bar
+    @Published var menuBarOnly: Bool { didSet { set(menuBarOnly, Keys.menuBarOnly) } }
+    @Published var showDockIcon: Bool { didSet { set(showDockIcon, Keys.showDockIcon) } }
+    @Published var chipColorMode: ChipColorMode { didSet { set(chipColorMode.rawValue, Keys.chipColorMode) } }
+    /// sRGB colour as `#RRGGBB`.
+    @Published var themeColor: String { didSet { set(themeColor, Keys.themeColor) } }
+
+    // MARK: Sounds
+    @Published var focusEndSound: SoundChoice { didSet { set(focusEndSound.rawValue, Keys.focusEndSound) } }
+    @Published var breakEndSound: SoundChoice { didSet { set(breakEndSound.rawValue, Keys.breakEndSound) } }
+    @Published var volume: Double { didSet { set(volume, Keys.volume) } }
+    @Published var muted: Bool { didSet { set(muted, Keys.muted) } }
+    @Published var tickLast10Seconds: Bool { didSet { set(tickLast10Seconds, Keys.tickLast10Seconds) } }
+    @Published var respectDoNotDisturb: Bool { didSet { set(respectDoNotDisturb, Keys.respectDoNotDisturb) } }
+
+    // MARK: General
+    @Published var launchAtLogin: Bool { didSet { set(launchAtLogin, Keys.launchAtLogin) } }
+    @Published var hasCompletedOnboarding: Bool { didSet { set(hasCompletedOnboarding, Keys.hasCompletedOnboarding) } }
+    @Published var phonePickupsPerHour: Int { didSet { set(phonePickupsPerHour, Keys.phonePickupsPerHour) } }
+    @Published var minutesPerPickup: Int { didSet { set(minutesPerPickup, Keys.minutesPerPickup) } }
+    @Published var workHoursPerDay: Int { didSet { set(workHoursPerDay, Keys.workHoursPerDay) } }
+
+    // MARK: - Init
+
+    /// Registers defaults on `userDefaults` and loads every property from it.
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+        Self.registerDefaults(in: userDefaults)
+
+        focusMinutes = userDefaults.integer(forKey: Keys.focusMinutes)
+        shortBreakMinutes = userDefaults.integer(forKey: Keys.shortBreakMinutes)
+        longBreakMinutes = userDefaults.integer(forKey: Keys.longBreakMinutes)
+        roundsPerSet = userDefaults.integer(forKey: Keys.roundsPerSet)
+        autoStartNextPhase = userDefaults.bool(forKey: Keys.autoStartNextPhase)
+
+        pinsVisible = userDefaults.bool(forKey: Keys.pinsVisible)
+        showOnAllDisplays = userDefaults.bool(forKey: Keys.showOnAllDisplays)
+        pinSize = Self.enumValue(PinSize.self, userDefaults, Keys.pinSize, default: .regular)
+        pinOpacity = userDefaults.double(forKey: Keys.pinOpacity)
+        pinPositions = Self.codableValue([DisplayID: CGPoint].self, userDefaults, Keys.pinPositions) ?? [:]
+        enabledDisplays = Self.codableValue(Set<DisplayID>.self, userDefaults, Keys.enabledDisplays) ?? []
+
+        menuBarOnly = userDefaults.bool(forKey: Keys.menuBarOnly)
+        showDockIcon = userDefaults.bool(forKey: Keys.showDockIcon)
+        chipColorMode = Self.enumValue(ChipColorMode.self, userDefaults, Keys.chipColorMode, default: .systemAccent)
+        themeColor = userDefaults.string(forKey: Keys.themeColor) ?? "#007AFF"
+
+        focusEndSound = Self.enumValue(SoundChoice.self, userDefaults, Keys.focusEndSound, default: .bell)
+        breakEndSound = Self.enumValue(SoundChoice.self, userDefaults, Keys.breakEndSound, default: .chime)
+        volume = userDefaults.double(forKey: Keys.volume)
+        muted = userDefaults.bool(forKey: Keys.muted)
+        tickLast10Seconds = userDefaults.bool(forKey: Keys.tickLast10Seconds)
+        respectDoNotDisturb = userDefaults.bool(forKey: Keys.respectDoNotDisturb)
+
+        launchAtLogin = userDefaults.bool(forKey: Keys.launchAtLogin)
+        hasCompletedOnboarding = userDefaults.bool(forKey: Keys.hasCompletedOnboarding)
+        phonePickupsPerHour = userDefaults.integer(forKey: Keys.phonePickupsPerHour)
+        minutesPerPickup = userDefaults.integer(forKey: Keys.minutesPerPickup)
+        workHoursPerDay = userDefaults.integer(forKey: Keys.workHoursPerDay)
+    }
+
+    /// Registers the default for every key so first reads return defaults. Safe to call repeatedly.
+    static func registerDefaults(in userDefaults: UserDefaults = .standard) {
+        userDefaults.register(defaults: defaults)
+    }
+
+    // MARK: - Derived
+
+    /// The engine configuration implied by the current timer settings.
+    var timerConfiguration: TimerConfiguration {
+        TimerConfiguration(
+            focusDuration: TimeInterval(focusMinutes * 60),
+            shortBreakDuration: TimeInterval(shortBreakMinutes * 60),
+            longBreakDuration: TimeInterval(longBreakMinutes * 60),
+            roundsPerSet: roundsPerSet,
+            autoStartNextPhase: autoStartNextPhase
+        )
+    }
+
+    /// Emits whenever any timer-related setting changes.
+    var timerConfigurationPublisher: AnyPublisher<TimerConfiguration, Never> {
+        Publishers.CombineLatest(
+            Publishers.CombineLatest3($focusMinutes, $shortBreakMinutes, $longBreakMinutes),
+            Publishers.CombineLatest($roundsPerSet, $autoStartNextPhase)
+        )
+        .map { durations, rounds in
+            TimerConfiguration(
+                focusDuration: TimeInterval(durations.0 * 60),
+                shortBreakDuration: TimeInterval(durations.1 * 60),
+                longBreakDuration: TimeInterval(durations.2 * 60),
+                roundsPerSet: rounds.0,
+                autoStartNextPhase: rounds.1
+            )
+        }
+        .removeDuplicates()
+        .eraseToAnyPublisher()
+    }
+
+    // MARK: - Helpers
+
+    private func set(_ value: Any, _ key: String) {
+        userDefaults.set(value, forKey: key)
+    }
+
+    private func setCodable<T: Encodable>(_ value: T, _ key: String) {
+        if let data = try? JSONEncoder().encode(value) {
+            userDefaults.set(data, forKey: key)
+        }
+    }
+
+    private static func enumValue<T: RawRepresentable>(
+        _ type: T.Type, _ userDefaults: UserDefaults, _ key: String, default fallback: T
+    ) -> T where T.RawValue == String {
+        guard let raw = userDefaults.string(forKey: key) else { return fallback }
+        return T(rawValue: raw) ?? fallback
+    }
+
+    private static func codableValue<T: Decodable>(_ type: T.Type, _ userDefaults: UserDefaults, _ key: String) -> T? {
+        guard let data = userDefaults.data(forKey: key), !data.isEmpty else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+}

@@ -1,0 +1,37 @@
+# Local docs (PRD, design exports) — not part of the shipped repo
+/docs/
+
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+!Pinfocus.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+# Fastlane / CI
+fastlane/report.xml
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Secrets
+*.p8
+*.p12
+*.mobileprovision
+.env

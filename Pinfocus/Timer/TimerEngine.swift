@@ -1,0 +1,180 @@
+import Combine
+import Foundation
+
+/// Single source of truth for the Pomodoro timer. No UI.
+///
+/// Remaining time is a pure function of `endDate` (running) or `pausedRemaining` (paused),
+/// never of counted ticks, so sleep/wake and clock changes need no correction (FR-3).
+/// Every surface (pins, chip, popover, shortcuts) observes this one object (design principle 2).
+@MainActor
+final class TimerEngine: ObservableObject {
+    /// Emitted once when a phase ends by running out (not on `skip()` or `reset()`).
+    /// `SoundPlayer` subscribes to this later.
+    struct PhaseTransition: Equatable, Sendable {
+        let previous: TimerPhase
+        let next: TimerPhase
+    }
+
+    @Published private(set) var phase: TimerPhase = .focus
+    @Published private(set) var state: TimerState = .idle
+    /// 1-based index of the current focus round within the set.
+    @Published private(set) var round: Int = 1
+    @Published private(set) var endDate: Date?
+    @Published private(set) var pausedRemaining: TimeInterval?
+
+    /// Applies to the next phase; the running phase keeps its end date.
+    var configuration: TimerConfiguration
+
+    var roundsPerSet: Int { configuration.roundsPerSet }
+
+    let phaseDidEnd = PassthroughSubject<PhaseTransition, Never>()
+
+    private let clock: any TimerClock
+    private let tickSource: any TickSource
+
+    init(
+        configuration: TimerConfiguration = .default,
+        clock: any TimerClock = SystemClock(),
+        tickSource: any TickSource = DispatchTickSource()
+    ) {
+        self.configuration = configuration
+        self.clock = clock
+        self.tickSource = tickSource
+    }
+
+    // MARK: - Reading time
+
+    /// Seconds left in the current phase at `now`. Never negative.
+    func remaining(at now: Date) -> TimeInterval {
+        switch state {
+        case .idle:
+            return configuration.duration(for: phase)
+        case .paused:
+            return pausedRemaining ?? 0
+        case .running:
+            guard let endDate else { return 0 }
+            return max(0, endDate.timeIntervalSince(now))
+        }
+    }
+
+    /// Convenience using the injected clock.
+    func remaining() -> TimeInterval {
+        remaining(at: clock.now())
+    }
+
+    /// Full length of the current phase, for progress rings.
+    var currentPhaseDuration: TimeInterval {
+        configuration.duration(for: phase)
+    }
+
+    // MARK: - Controls (FR-2)
+
+    /// Starts the current phase from its full duration, or resumes if paused.
+    func start() {
+        switch state {
+        case .running:
+            return
+        case .paused:
+            resume()
+        case .idle:
+            beginPhase(phase, duration: configuration.duration(for: phase))
+        }
+    }
+
+    func pause() {
+        guard state == .running, let endDate else { return }
+        pausedRemaining = max(0, endDate.timeIntervalSince(clock.now()))
+        self.endDate = nil
+        state = .paused
+        tickSource.stop()
+    }
+
+    func resume() {
+        guard state == .paused, let pausedRemaining else { return }
+        beginPhase(phase, duration: pausedRemaining)
+    }
+
+    /// Start when idle, resume when paused, pause when running.
+    func toggle() {
+        switch state {
+        case .running: pause()
+        case .paused: resume()
+        case .idle: start()
+        }
+    }
+
+    /// Advances to the next phase without emitting `phaseDidEnd`.
+    /// A running timer keeps running into the next phase; a paused or idle one lands idle.
+    func skip() {
+        let wasRunning = state == .running
+        let next = advancePhase()
+        if wasRunning {
+            beginPhase(next, duration: configuration.duration(for: next))
+        } else {
+            settleIdle(in: next)
+        }
+    }
+
+    /// Back to focus, round 1, idle.
+    func reset() {
+        tickSource.stop()
+        phase = .focus
+        round = 1
+        settleIdle(in: .focus)
+    }
+
+    // MARK: - Ticking
+
+    /// Called once per second while running. Ends the phase exactly once when `now >= endDate`.
+    func tick() {
+        guard state == .running, let endDate, clock.now() >= endDate else { return }
+        completePhase()
+    }
+
+    // MARK: - Private
+
+    private func beginPhase(_ newPhase: TimerPhase, duration: TimeInterval) {
+        phase = newPhase
+        endDate = clock.now().addingTimeInterval(duration)
+        pausedRemaining = nil
+        state = .running
+        tickSource.start { [weak self] in self?.tick() }
+    }
+
+    private func settleIdle(in newPhase: TimerPhase) {
+        tickSource.stop()
+        phase = newPhase
+        endDate = nil
+        pausedRemaining = nil
+        state = .idle
+    }
+
+    private func completePhase() {
+        let previous = phase
+        let next = advancePhase()
+        if configuration.autoStartNextPhase {
+            beginPhase(next, duration: configuration.duration(for: next))
+        } else {
+            settleIdle(in: next)
+        }
+        phaseDidEnd.send(PhaseTransition(previous: previous, next: next))
+    }
+
+    /// Computes the phase that follows the current one and updates `round`.
+    /// Leaving focus increments the round; after `roundsPerSet` rounds the break is long
+    /// and the counter wraps to 1.
+    private func advancePhase() -> TimerPhase {
+        switch phase {
+        case .focus:
+            if round >= configuration.roundsPerSet {
+                round = 1
+                return .longBreak
+            } else {
+                round += 1
+                return .shortBreak
+            }
+        case .shortBreak, .longBreak:
+            return .focus
+        }
+    }
+}
