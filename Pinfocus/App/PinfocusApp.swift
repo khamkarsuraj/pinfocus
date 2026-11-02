@@ -21,8 +21,6 @@ struct SettingsPlaceholderView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "pin.fill")
-                .font(.largeTitle)
             Text("Pinfocus settings arrive in M4.")
             Text("\(engine.phase.displayName) · round \(engine.round) of \(engine.roundsPerSet)")
                 .foregroundStyle(.secondary)
