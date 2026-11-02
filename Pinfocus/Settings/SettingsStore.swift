@@ -2,7 +2,7 @@ import Combine
 import CoreGraphics
 import Foundation
 
-/// Pin size options (FR-10). Sizes are provisional until the pin spike (#4) decides them.
+/// Pin size options (FR-10). Point sizes live in `PinSize.dimensions` (PinView.swift).
 enum PinSize: String, Codable, CaseIterable, Sendable {
     case compact
     case regular
