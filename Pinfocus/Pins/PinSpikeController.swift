@@ -10,9 +10,10 @@ import SwiftUI
 /// Liquid Glass on macOS 26 with 22 pt corners, `.hudWindow` material with 16 pt corners before that.
 @MainActor
 final class PinSpikeController {
-    /// Candidate sizes from the PRD; the spike decides which to keep.
+    /// Candidate sizes from the PRD; the spike decides which to keep. Regular was widened from 200 to 240
+    /// so the hover controls never crowd a 26 pt "24:13".
     static let compactSize = NSSize(width: 120, height: 48)
-    static let regularSize = NSSize(width: 200, height: 72)
+    static let regularSize = NSSize(width: 240, height: 72)
 
     private let engine: TimerEngine
     private var panel: NSPanel?
