@@ -2,12 +2,38 @@ import AppKit
 import Combine
 import SwiftUI
 
+/// A connected display as the pin controller sees it. Built from `NSScreen` in the app, by hand in tests.
+struct PinDisplay: Equatable, Sendable {
+    let id: DisplayID
+    let frame: CGRect
+    /// The frame minus the menu bar and Dock; pins live inside it.
+    let visibleFrame: CGRect
+
+    init(id: DisplayID, frame: CGRect, visibleFrame: CGRect? = nil) {
+        self.id = id
+        self.frame = frame
+        self.visibleFrame = visibleFrame ?? frame
+    }
+
+    init(screen: NSScreen) {
+        self.init(id: screen.displayID, frame: screen.frame, visibleFrame: screen.visibleFrame)
+    }
+
+    /// `NSScreen.screens` order: the display that carries the menu bar comes first.
+    @MainActor static func connected() -> [PinDisplay] {
+        NSScreen.screens.map(PinDisplay.init(screen:))
+    }
+}
+
 /// Owns one floating `PinPanel` per display (FR-6, FR-7, FR-13, FR-15).
 ///
-/// Panels are rebuilt from `NSScreen.screens` whenever the display set changes, and released when pins
-/// are hidden or their display disappears. A pin can be dragged anywhere on its own display; on mouse-up
-/// it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of that frame
-/// (see `PinPlacement`). The show/hide surfaces arrive with #11 and connect/disconnect handling with #12.
+/// Every pin mirrors the same `TimerEngine`. The panel set is reconciled against the display list on
+/// every screen-parameter change (connect, disconnect, lid close, sleep/wake, main display swap,
+/// resolution change) and whenever the relevant settings change: a display that disappears loses its
+/// panel, a display that appears gets one at its saved position, and in main-display-only mode the pin
+/// follows whichever display carries the menu bar. A pin can be dragged anywhere on its own display; on
+/// mouse-up it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of
+/// that frame (see `PinPlacement`). The show/hide surfaces arrive with #11.
 @MainActor
 final class PinWindowController {
     /// Inset of the default position from the right edge and from the menu bar (design principle 1).
@@ -15,19 +41,26 @@ final class PinWindowController {
 
     private let engine: TimerEngine
     private let settings: SettingsStore
+    private let displays: @MainActor () -> [PinDisplay]
     private(set) var panels: [DisplayID: PinPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
 
-    init(engine: TimerEngine, settings: SettingsStore) {
+    /// `displays` is read on every reconcile; tests pass a closure over a list they mutate.
+    init(
+        engine: TimerEngine,
+        settings: SettingsStore,
+        displays: @escaping @MainActor () -> [PinDisplay] = PinDisplay.connected
+    ) {
         self.engine = engine
         self.settings = settings
+        self.displays = displays
     }
 
     /// Shows the pins and keeps them in sync with the display set and settings until `stop()`.
     func start() {
         NotificationCenter.default
             .publisher(for: NSApplication.didChangeScreenParametersNotification)
-            .sink { [weak self] _ in self?.refresh() }
+            .sink { [weak self] _ in self?.reconcile() }
             .store(in: &cancellables)
 
         // `@Published` emits from `willSet`, so the new values are taken from the publisher rather than
@@ -36,11 +69,11 @@ final class PinWindowController {
             .combineLatest(settings.$showOnAllDisplays, settings.$pinSize)
             .dropFirst()
             .sink { [weak self] visible, allDisplays, size in
-                self?.refresh(visible: visible, allDisplays: allDisplays, size: size)
+                self?.reconcile(visible: visible, allDisplays: allDisplays, size: size)
             }
             .store(in: &cancellables)
 
-        refresh()
+        reconcile()
     }
 
     /// Releases every panel and stops observing.
@@ -51,40 +84,43 @@ final class PinWindowController {
         }
     }
 
-    /// Creates panels for the displays that should carry one and releases the rest.
-    func refresh() {
-        refresh(visible: settings.pinsVisible, allDisplays: settings.showOnAllDisplays, size: settings.pinSize)
+    /// Makes the panel set match the displays that should carry a pin right now. Idempotent.
+    func reconcile() {
+        reconcile(visible: settings.pinsVisible, allDisplays: settings.showOnAllDisplays, size: settings.pinSize)
     }
 
-    private func refresh(visible: Bool, allDisplays: Bool, size: PinSize) {
-        let screens = targetScreens(visible: visible, allDisplays: allDisplays)
-        let wanted = Dictionary(screens.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
+    private func reconcile(visible: Bool, allDisplays: Bool, size: PinSize) {
+        let wanted = Dictionary(
+            targetDisplays(visible: visible, allDisplays: allDisplays).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         for (id, panel) in panels where wanted[id] == nil || panel.pinSize != size {
             remove(panel, id: id)
         }
-        for (id, screen) in wanted {
+        for (id, display) in wanted {
             if let panel = panels[id] {
-                // The display may have changed resolution; the saved fraction keeps the pin in the same corner.
-                panel.setFrameOrigin(origin(for: screen, id: id, size: size.dimensions))
+                // The display may have moved or changed resolution; the saved fraction keeps the pin in its corner.
+                panel.setFrameOrigin(origin(for: display, size: size.dimensions))
             } else {
-                panels[id] = makePanel(for: screen, id: id, size: size)
+                panels[id] = makePanel(for: display, size: size)
             }
         }
     }
 
-    /// `NSScreen.screens.first` is the display that carries the menu bar.
-    private func targetScreens(visible: Bool, allDisplays: Bool) -> [NSScreen] {
+    /// Mirrored displays appear once in the list, so they share one pin.
+    private func targetDisplays(visible: Bool, allDisplays: Bool) -> [PinDisplay] {
         guard visible else { return [] }
-        return allDisplays ? NSScreen.screens : Array(NSScreen.screens.prefix(1))
+        let connected = displays()
+        return allDisplays ? connected : Array(connected.prefix(1))
     }
 
-    private func makePanel(for screen: NSScreen, id: DisplayID, size: PinSize) -> PinPanel {
+    private func makePanel(for display: PinDisplay, size: PinSize) -> PinPanel {
         let panel = PinPanel(size: size)
         panel.contentView = NSHostingView(rootView: PinView(engine: engine, size: size))
-        panel.setFrameOrigin(origin(for: screen, id: id, size: size.dimensions))
+        panel.setFrameOrigin(origin(for: display, size: size.dimensions))
         panel.onDragEnd = { [weak self, weak panel] in
             guard let self, let panel else { return }
-            dragDidEnd(panel, id: id)
+            dragDidEnd(panel, id: display.id)
         }
         panel.orderFrontRegardless()
         return panel
@@ -100,21 +136,21 @@ final class PinWindowController {
 
     /// Keeps the whole pin on its own display and remembers where it landed (FR-8).
     func dragDidEnd(_ panel: PinPanel, id: DisplayID) {
-        guard let screen = NSScreen.screens.first(where: { $0.displayID == id }) else { return }
+        guard let display = displays().first(where: { $0.id == id }) else { return }
         let size = panel.frame.size
-        let origin = PinPlacement.clamped(panel.frame.origin, size: size, in: screen.visibleFrame)
+        let origin = PinPlacement.clamped(panel.frame.origin, size: size, in: display.visibleFrame)
         if origin != panel.frame.origin {
             panel.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
         }
-        settings.pinPositions[id] = PinPlacement.fraction(of: origin, size: size, in: screen.visibleFrame)
+        settings.pinPositions[id] = PinPlacement.fraction(of: origin, size: size, in: display.visibleFrame)
     }
 
     /// The saved position for the display, resolved against its current `visibleFrame`, else the default corner.
-    func origin(for screen: NSScreen, id: DisplayID, size: NSSize) -> NSPoint {
-        if let fraction = settings.pinPositions[id] {
-            return PinPlacement.origin(fraction: fraction, size: size, in: screen.visibleFrame)
+    func origin(for display: PinDisplay, size: NSSize) -> NSPoint {
+        if let fraction = settings.pinPositions[display.id] {
+            return PinPlacement.origin(fraction: fraction, size: size, in: display.visibleFrame)
         }
-        return Self.defaultOrigin(in: screen.visibleFrame, size: size)
+        return Self.defaultOrigin(in: display.visibleFrame, size: size)
     }
 
     /// Top-right corner of `visibleFrame`: `defaultInset` from the right edge and below the menu bar.
