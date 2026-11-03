@@ -33,7 +33,8 @@ struct PinDisplay: Equatable, Sendable {
 /// panel, a display that appears gets one at its saved position, and in main-display-only mode the pin
 /// follows whichever display carries the menu bar. A pin can be dragged anywhere on its own display; on
 /// mouse-up it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of
-/// that frame (see `PinPlacement`). The show/hide surfaces arrive with #11.
+/// that frame (see `PinPlacement`). Right-click or Control-click opens `PinMenu`; "Hide pins" there
+/// flips `pinsVisible`, which this controller follows like every other setting.
 @MainActor
 final class PinWindowController {
     /// Inset of the default position from the right edge and from the menu bar (design principle 1).
@@ -42,6 +43,7 @@ final class PinWindowController {
     private let engine: TimerEngine
     private let settings: SettingsStore
     private let displays: @MainActor () -> [PinDisplay]
+    private let menu: PinMenu
     private(set) var panels: [DisplayID: PinPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
 
@@ -54,6 +56,7 @@ final class PinWindowController {
         self.engine = engine
         self.settings = settings
         self.displays = displays
+        menu = PinMenu(settings: settings)
     }
 
     /// Shows the pins and keeps them in sync with the display set and settings until `stop()`.
@@ -70,6 +73,13 @@ final class PinWindowController {
             .dropFirst()
             .sink { [weak self] visible, allDisplays, size in
                 self?.reconcile(visible: visible, allDisplays: allDisplays, size: size)
+            }
+            .store(in: &cancellables)
+
+        settings.$pinOpacity
+            .dropFirst()
+            .sink { [weak self] opacity in
+                self?.panels.values.forEach { $0.alphaValue = opacity }
             }
             .store(in: &cancellables)
 
@@ -118,9 +128,14 @@ final class PinWindowController {
         let panel = PinPanel(size: size)
         panel.contentView = NSHostingView(rootView: PinView(engine: engine, size: size))
         panel.setFrameOrigin(origin(for: display, size: size.dimensions))
+        panel.alphaValue = settings.pinOpacity
         panel.onDragEnd = { [weak self, weak panel] in
             guard let self, let panel else { return }
             dragDidEnd(panel, id: display.id)
+        }
+        panel.onContextClick = { [weak self, weak panel] event in
+            guard let self, let view = panel?.contentView else { return }
+            NSMenu.popUpContextMenu(menu.makeMenu(), with: event, for: view)
         }
         panel.orderFrontRegardless()
         return panel
@@ -172,6 +187,8 @@ final class PinPanel: NSPanel {
     let pinSize: PinSize
     /// Called on mouse-up after the panel was moved by a background drag.
     var onDragEnd: (() -> Void)?
+    /// Called for a right-click or Control-click instead of starting a drag.
+    var onContextClick: ((NSEvent) -> Void)?
     private var originAtMouseDown: NSPoint?
 
     init(size: PinSize) {
@@ -202,6 +219,10 @@ final class PinPanel: NSPanel {
     /// AppKit performs the background drag itself; the mouse-down and mouse-up still pass through here,
     /// which is enough to notice that the frame moved between them.
     override func sendEvent(_ event: NSEvent) {
+        if Self.isContextClick(event) {
+            onContextClick?(event)
+            return
+        }
         super.sendEvent(event)
         switch event.type {
         case .leftMouseDown:
@@ -214,6 +235,10 @@ final class PinPanel: NSPanel {
         default:
             break
         }
+    }
+
+    private static func isContextClick(_ event: NSEvent) -> Bool {
+        event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
     }
 }
 
