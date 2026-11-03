@@ -1,0 +1,75 @@
+import AppKit
+import Testing
+@testable import Pinfocus
+
+@MainActor
+struct PinMenuTests {
+    private func makeSettings() -> SettingsStore {
+        let suite = "app.pinfocus.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return SettingsStore(userDefaults: defaults)
+    }
+
+    private func titles(_ menu: NSMenu) -> [String] {
+        menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
+    }
+
+    private func item(_ menu: NSMenu, _ title: String) -> NSMenuItem? {
+        menu.items.first { $0.title == title }
+    }
+
+    @Test func itemsFollowTheScreensSpec() {
+        let menu = PinMenu(settings: makeSettings()).makeMenu()
+        #expect(titles(menu) == ["Show on all displays", "-", "Compact", "Regular", "Opacity", "-", "Hide pins", "Settings…"])
+        let opacity = item(menu, "Opacity")?.submenu
+        #expect(opacity.map(titles) == ["40 %", "60 %", "80 %", "100 %"])
+        let allEnabled = menu.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.isEnabled }
+        #expect(allEnabled)
+    }
+
+    @Test func checkmarksReflectTheCurrentSettings() {
+        let settings = makeSettings()
+        let pinMenu = PinMenu(settings: settings)
+
+        var menu = pinMenu.makeMenu()
+        #expect(item(menu, "Show on all displays")?.state == .on)
+        #expect(item(menu, "Regular")?.state == .on)
+        #expect(item(menu, "Compact")?.state == .off)
+        #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "100 %") }?.state == .on)
+
+        settings.showOnAllDisplays = false
+        settings.pinSize = .compact
+        settings.pinOpacity = 0.6
+        menu = pinMenu.makeMenu()
+        #expect(item(menu, "Show on all displays")?.state == .off)
+        #expect(item(menu, "Compact")?.state == .on)
+        #expect(item(menu, "Regular")?.state == .off)
+        #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "60 %") }?.state == .on)
+        #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "100 %") }?.state == .off)
+    }
+
+    @Test func actionsWriteToTheSettingsStore() throws {
+        let settings = makeSettings()
+        let pinMenu = PinMenu(settings: settings)
+        let menu = pinMenu.makeMenu()
+
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Show on all displays"))
+        #expect(settings.showOnAllDisplays == false)
+
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Compact"))
+        #expect(settings.pinSize == .compact)
+
+        let opacity = try #require(item(menu, "Opacity")?.submenu)
+        opacity.performActionForItem(at: opacity.indexOfItem(withTitle: "40 %"))
+        #expect(settings.pinOpacity == 0.4)
+
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Hide pins"))
+        #expect(settings.pinsVisible == false)
+    }
+
+    @Test func opacityTitlesAreWholePercentages() {
+        #expect(PinMenu.opacityTitle(0.4) == "40 %")
+        #expect(PinMenu.opacityTitle(1.0) == "100 %")
+    }
+}

@@ -96,7 +96,41 @@ struct PinWindowControllerTests {
         #expect(dragEnds == 1)
     }
 
+    @Test func panelRoutesRightClickAndControlClickToTheContextMenuInsteadOfDragging() throws {
+        let panel = PinPanel(size: .regular)
+        var contextClicks = 0
+        var dragEnds = 0
+        panel.onContextClick = { _ in contextClicks += 1 }
+        panel.onDragEnd = { dragEnds += 1 }
+
+        panel.sendEvent(try #require(mouseEvent(.rightMouseDown, in: panel)))
+        #expect(contextClicks == 1)
+
+        panel.sendEvent(try #require(mouseEvent(.leftMouseDown, in: panel, modifiers: .control)))
+        panel.setFrameOrigin(NSPoint(x: panel.frame.minX + 40, y: panel.frame.minY))
+        panel.sendEvent(try #require(mouseEvent(.leftMouseUp, in: panel)))
+        #expect(contextClicks == 2)
+        #expect(dragEnds == 0)
+
+        panel.sendEvent(try #require(mouseEvent(.leftMouseDown, in: panel)))
+        #expect(contextClicks == 2)
+    }
+
     // MARK: Start, stop and settings
+
+    @Test func opacitySettingAppliesToEveryPanel() {
+        let settings = makeSettings()
+        settings.pinOpacity = 0.8
+        let controller = makeController(settings: settings, displays: DisplayList([laptop, external]))
+        controller.start()
+        let allAtEighty = controller.panels.values.allSatisfy { abs($0.alphaValue - 0.8) < 0.001 }
+        #expect(allAtEighty)
+
+        settings.pinOpacity = 0.4
+        let allAtForty = controller.panels.values.allSatisfy { abs($0.alphaValue - 0.4) < 0.001 }
+        #expect(allAtForty)
+        controller.stop()
+    }
 
     @Test func startShowsOnePanelPerDisplayAndStopReleasesThem() {
         let controller = makeController(settings: makeSettings(), displays: DisplayList([laptop, external]))
@@ -331,11 +365,13 @@ struct PinWindowControllerTests {
         controller.stop()
     }
 
-    private func mouseEvent(_ type: NSEvent.EventType, in panel: NSPanel) -> NSEvent? {
+    private func mouseEvent(
+        _ type: NSEvent.EventType, in panel: NSPanel, modifiers: NSEvent.ModifierFlags = []
+    ) -> NSEvent? {
         NSEvent.mouseEvent(
             with: type,
             location: NSPoint(x: 10, y: 10),
-            modifierFlags: [],
+            modifierFlags: modifiers,
             timestamp: 0,
             windowNumber: panel.windowNumber,
             context: nil,
