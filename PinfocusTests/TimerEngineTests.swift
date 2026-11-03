@@ -21,6 +21,28 @@ struct TimerEngineTests {
         #expect(engine.remaining(at: clock.now()) == 25 * 60)
     }
 
+    @Test func tickDateFollowsTheClockOnlyWhileRunning() {
+        let engine = makeEngine()
+        let launch = clock.now()
+        #expect(engine.tickDate == launch)
+
+        clock.advance(by: 5)
+        engine.start()
+        #expect(engine.tickDate == clock.now())
+
+        clock.advance(by: 1)
+        ticks.tick()
+        #expect(engine.tickDate == clock.now())
+        #expect(engine.remaining(at: engine.tickDate) == 25 * 60 - 1)
+
+        engine.pause()
+        let pausedAt = engine.tickDate
+        clock.advance(by: 30)
+        ticks.tick() // the tick source is stopped while paused; a stray tick changes nothing
+        #expect(engine.tickDate == pausedAt)
+        #expect(engine.remaining(at: engine.tickDate) == 25 * 60 - 1)
+    }
+
     @Test func startSetsEndDateFromClock() {
         let engine = makeEngine()
         engine.start()
