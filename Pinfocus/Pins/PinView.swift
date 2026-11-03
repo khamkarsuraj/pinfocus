@@ -14,25 +14,32 @@ extension PinSize {
 }
 
 /// The SwiftUI view inside each pin (FR-6). Observes `TimerEngine` and renders remaining time and a
-/// progress ring; the regular size shows play/pause and skip on hover. Layout details are refined in #9.
+/// progress ring; the regular size shows play/pause and skip on hover.
+///
+/// The view has no timer of its own: it redraws when the engine publishes a tick (once per second while
+/// running) or a control changes state, so an idle or paused pin costs nothing (NFR CPU).
 ///
 /// Follows the "Pins — Liquid Glass" and "Materials" design pages: Liquid Glass on macOS 26 with
-/// 22 pt corners, `.hudWindow` material with 16 pt corners before that.
+/// 22 pt corners, `.hudWindow` material with 16 pt corners before that. Regular is 240×72 pt (widened
+/// from the PRD's 200 so the hover controls never crowd the time), compact 120×48 pt.
 struct PinView: View {
     @ObservedObject var engine: TimerEngine
     var size: PinSize = .regular
 
-    @State private var now = Date()
     @State private var isHovering = false
-    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isPaused: Bool { engine.state == .paused }
     private var isRegular: Bool { size == .regular }
+    private var remaining: TimeInterval { engine.remaining(at: engine.tickDate) }
 
     var body: some View {
         HStack(spacing: isRegular ? 12 : 8) {
             PinProgressRing(progress: progress, state: engine.state, isBreak: engine.phase.isBreak)
                 .frame(width: isRegular ? 40 : 30, height: isRegular ? 40 : 30)
+                // Design principle 4: the ring colour crossfades over 300 ms on a phase change.
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.phase)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.state)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(timeString)
@@ -42,6 +49,8 @@ struct PinView: View {
                     .lineLimit(1)
                     .fixedSize()
                     .foregroundStyle(isPaused ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    .accessibilityLabel("Remaining time")
+                    .accessibilityValue(spokenTime)
                 if isRegular {
                     Text(subtitle)
                         .font(.system(size: 11))
@@ -72,21 +81,24 @@ struct PinView: View {
         .opacity(isPaused ? 0.72 : 1)
         .animation(.easeInOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }
-        .onReceive(ticker) { now = $0 }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(subtitle), \(timeString) remaining")
+        .accessibilityLabel(subtitle)
     }
 
     /// Elapsed fraction of the current phase, 0 to 1. The ring fills as time passes.
     private var progress: Double {
         let duration = engine.currentPhaseDuration
         guard duration > 0 else { return 0 }
-        return min(1, max(0, 1 - engine.remaining(at: now) / duration))
+        return min(1, max(0, 1 - remaining / duration))
     }
 
     private var timeString: String {
-        let remaining = Int(engine.remaining(at: now).rounded(.up))
-        return String(format: "%02d:%02d", remaining / 60, remaining % 60)
+        PinTimeFormatter.clock(remaining)
+    }
+
+    /// "12 minutes 30 seconds remaining, Focus"
+    private var spokenTime: String {
+        "\(PinTimeFormatter.spoken(remaining)) remaining, \(isPaused ? "paused" : engine.phase.displayName)"
     }
 
     private var subtitle: String {

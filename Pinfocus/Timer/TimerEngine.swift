@@ -21,6 +21,9 @@ final class TimerEngine: ObservableObject {
     @Published private(set) var round: Int = 1
     @Published private(set) var endDate: Date?
     @Published private(set) var pausedRemaining: TimeInterval?
+    /// The clock reading at the last tick or control. Views render `remaining(at: tickDate)` so they
+    /// redraw once per second while running and not at all while paused or idle (NFR CPU).
+    @Published private(set) var tickDate: Date
 
     /// Applies to the next phase; the running phase keeps its end date.
     var configuration: TimerConfiguration
@@ -40,6 +43,7 @@ final class TimerEngine: ObservableObject {
         self.configuration = configuration
         self.clock = clock
         self.tickSource = tickSource
+        tickDate = clock.now()
     }
 
     // MARK: - Reading time
@@ -83,7 +87,8 @@ final class TimerEngine: ObservableObject {
 
     func pause() {
         guard state == .running, let endDate else { return }
-        pausedRemaining = max(0, endDate.timeIntervalSince(clock.now()))
+        tickDate = clock.now()
+        pausedRemaining = max(0, endDate.timeIntervalSince(tickDate))
         self.endDate = nil
         state = .paused
         tickSource.stop()
@@ -127,15 +132,19 @@ final class TimerEngine: ObservableObject {
 
     /// Called once per second while running. Ends the phase exactly once when `now >= endDate`.
     func tick() {
-        guard state == .running, let endDate, clock.now() >= endDate else { return }
-        completePhase()
+        guard state == .running, let endDate else { return }
+        tickDate = clock.now()
+        if tickDate >= endDate {
+            completePhase()
+        }
     }
 
     // MARK: - Private
 
     private func beginPhase(_ newPhase: TimerPhase, duration: TimeInterval) {
         phase = newPhase
-        endDate = clock.now().addingTimeInterval(duration)
+        tickDate = clock.now()
+        endDate = tickDate.addingTimeInterval(duration)
         pausedRemaining = nil
         state = .running
         tickSource.start { [weak self] in self?.tick() }
@@ -143,6 +152,7 @@ final class TimerEngine: ObservableObject {
 
     private func settleIdle(in newPhase: TimerPhase) {
         tickSource.stop()
+        tickDate = clock.now()
         phase = newPhase
         endDate = nil
         pausedRemaining = nil
