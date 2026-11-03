@@ -5,8 +5,9 @@ import SwiftUI
 /// Owns one floating `PinPanel` per display (FR-6, FR-7, FR-13, FR-15).
 ///
 /// Panels are rebuilt from `NSScreen.screens` whenever the display set changes, and released when pins
-/// are hidden or their display disappears. Saving the position on drag arrives with #10, the show/hide
-/// surfaces with #11, and connect/disconnect position restoration with #12.
+/// are hidden or their display disappears. A pin can be dragged anywhere on its own display; on mouse-up
+/// it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of that frame
+/// (see `PinPlacement`). The show/hide surfaces arrive with #11 and connect/disconnect handling with #12.
 @MainActor
 final class PinWindowController {
     /// Inset of the default position from the right edge and from the menu bar (design principle 1).
@@ -57,15 +58,17 @@ final class PinWindowController {
 
     private func refresh(visible: Bool, allDisplays: Bool, size: PinSize) {
         let screens = targetScreens(visible: visible, allDisplays: allDisplays)
-        let wanted = Dictionary(
-            screens.compactMap { screen in screen.displayID.map { ($0, screen) } },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let wanted = Dictionary(screens.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, panel) in panels where wanted[id] == nil || panel.pinSize != size {
             remove(panel, id: id)
         }
-        for (id, screen) in wanted where panels[id] == nil {
-            panels[id] = makePanel(for: screen, id: id, size: size)
+        for (id, screen) in wanted {
+            if let panel = panels[id] {
+                // The display may have changed resolution; the saved fraction keeps the pin in the same corner.
+                panel.setFrameOrigin(origin(for: screen, id: id, size: size.dimensions))
+            } else {
+                panels[id] = makePanel(for: screen, id: id, size: size)
+            }
         }
     }
 
@@ -79,6 +82,10 @@ final class PinWindowController {
         let panel = PinPanel(size: size)
         panel.contentView = NSHostingView(rootView: PinView(engine: engine, size: size))
         panel.setFrameOrigin(origin(for: screen, id: id, size: size.dimensions))
+        panel.onDragEnd = { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            dragDidEnd(panel, id: id)
+        }
         panel.orderFrontRegardless()
         return panel
     }
@@ -91,10 +98,21 @@ final class PinWindowController {
 
     // MARK: - Positions
 
-    /// The saved position for the display while it still lands on that screen, else the default corner.
+    /// Keeps the whole pin on its own display and remembers where it landed (FR-8).
+    func dragDidEnd(_ panel: PinPanel, id: DisplayID) {
+        guard let screen = NSScreen.screens.first(where: { $0.displayID == id }) else { return }
+        let size = panel.frame.size
+        let origin = PinPlacement.clamped(panel.frame.origin, size: size, in: screen.visibleFrame)
+        if origin != panel.frame.origin {
+            panel.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
+        }
+        settings.pinPositions[id] = PinPlacement.fraction(of: origin, size: size, in: screen.visibleFrame)
+    }
+
+    /// The saved position for the display, resolved against its current `visibleFrame`, else the default corner.
     func origin(for screen: NSScreen, id: DisplayID, size: NSSize) -> NSPoint {
-        if let saved = settings.pinPositions[id], screen.visibleFrame.intersects(NSRect(origin: saved, size: size)) {
-            return saved
+        if let fraction = settings.pinPositions[id] {
+            return PinPlacement.origin(fraction: fraction, size: size, in: screen.visibleFrame)
         }
         return Self.defaultOrigin(in: screen.visibleFrame, size: size)
     }
@@ -116,6 +134,9 @@ final class PinWindowController {
 /// panel itself is transparent.
 final class PinPanel: NSPanel {
     let pinSize: PinSize
+    /// Called on mouse-up after the panel was moved by a background drag.
+    var onDragEnd: (() -> Void)?
+    private var originAtMouseDown: NSPoint?
 
     init(size: PinSize) {
         pinSize = size
@@ -141,11 +162,33 @@ final class PinPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    /// AppKit performs the background drag itself; the mouse-down and mouse-up still pass through here,
+    /// which is enough to notice that the frame moved between them.
+    override func sendEvent(_ event: NSEvent) {
+        super.sendEvent(event)
+        switch event.type {
+        case .leftMouseDown:
+            originAtMouseDown = frame.origin
+        case .leftMouseUp:
+            if let start = originAtMouseDown, start != frame.origin {
+                onDragEnd?()
+            }
+            originAtMouseDown = nil
+        default:
+            break
+        }
+    }
 }
 
 extension NSScreen {
-    /// `CGDirectDisplayID` of the screen; stable while the display stays connected.
-    var displayID: DisplayID? {
-        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    /// `CGDirectDisplayID` of the screen; stable while the display stays connected. Falls back to a
+    /// deterministic hash of the frame for screens that report no number (mirrored setups).
+    var displayID: DisplayID {
+        if let number = (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value {
+            return number
+        }
+        let parts = [frame.minX, frame.minY, frame.width, frame.height].map { Int($0) }
+        return parts.reduce(DisplayID(17)) { $0 &* 31 &+ DisplayID(truncatingIfNeeded: $1) }
     }
 }

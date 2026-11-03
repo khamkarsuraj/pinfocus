@@ -122,6 +122,7 @@ final class SettingsStore: ObservableObject {
     @Published var showOnAllDisplays: Bool { didSet { set(showOnAllDisplays, Keys.showOnAllDisplays) } }
     @Published var pinSize: PinSize { didSet { set(pinSize.rawValue, Keys.pinSize) } }
     @Published var pinOpacity: Double { didSet { set(pinOpacity, Keys.pinOpacity) } }
+    /// Where each display's pin sits, as a fraction of that display's `visibleFrame` (see `PinPlacement`).
     @Published var pinPositions: [DisplayID: CGPoint] { didSet { setCodable(pinPositions, Keys.pinPositions) } }
     @Published var enabledDisplays: Set<DisplayID> { didSet { setCodable(enabledDisplays, Keys.enabledDisplays) } }
 
