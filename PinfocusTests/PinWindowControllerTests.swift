@@ -16,8 +16,8 @@ struct PinWindowControllerTests {
     }
 
     /// IDs of the connected displays, in `NSScreen.screens` order (the menu bar display first).
-    private var allDisplays: Set<DisplayID> { Set(NSScreen.screens.compactMap(\.displayID)) }
-    private var menuBarDisplay: Set<DisplayID> { Set(NSScreen.screens.prefix(1).compactMap(\.displayID)) }
+    private var allDisplays: Set<DisplayID> { Set(NSScreen.screens.map(\.displayID)) }
+    private var menuBarDisplay: Set<DisplayID> { Set(NSScreen.screens.prefix(1).map(\.displayID)) }
 
     @Test func defaultOriginIsTopRightInsetFromMenuBar() {
         let visible = NSRect(x: 0, y: 0, width: 1440, height: 875)
@@ -96,20 +96,97 @@ struct PinWindowControllerTests {
         controller.stop()
     }
 
-    @Test func savedPositionIsUsedOnlyWhileItLandsOnTheScreen() throws {
+    @Test func savedFractionResolvesAgainstTheDisplayAndFallsBackToTheDefaultCorner() throws {
         let screen = try #require(NSScreen.screens.first)
-        let id = try #require(screen.displayID)
+        let id = screen.displayID
         let settings = makeSettings()
         let controller = makeController(settings: settings)
         let size = PinSize.regular.dimensions
         let visible = screen.visibleFrame
 
-        let onScreen = NSPoint(x: visible.minX + 40, y: visible.minY + 40)
-        settings.pinPositions[id] = onScreen
-        #expect(controller.origin(for: screen, id: id, size: size) == onScreen)
-
-        settings.pinPositions[id] = NSPoint(x: visible.maxX + 1000, y: visible.maxY + 1000)
         let fallback = PinWindowController.defaultOrigin(in: visible, size: size)
         #expect(controller.origin(for: screen, id: id, size: size) == fallback)
+
+        settings.pinPositions[id] = CGPoint(x: 0, y: 0)
+        #expect(controller.origin(for: screen, id: id, size: size) == visible.origin)
+
+        settings.pinPositions[id] = CGPoint(x: 1, y: 1)
+        let topRight = NSPoint(x: visible.maxX - size.width, y: visible.maxY - size.height)
+        #expect(controller.origin(for: screen, id: id, size: size) == topRight)
+    }
+
+    @Test func dragEndClampsThePinInsideItsDisplayAndSavesTheFraction() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let id = screen.displayID
+        let settings = makeSettings()
+        let controller = makeController(settings: settings)
+        controller.start()
+        let panel = try #require(controller.panels[id])
+        let visible = screen.visibleFrame
+
+        // Dragged half off the bottom-left corner.
+        panel.setFrameOrigin(NSPoint(x: visible.minX - 100, y: visible.minY - 30))
+        controller.dragDidEnd(panel, id: id)
+        #expect(panel.frame.origin == visible.origin)
+        #expect(settings.pinPositions[id] == CGPoint(x: 0, y: 0))
+
+        // Dragged somewhere inside: stays put, and the saved fraction restores the same origin.
+        let inside = NSPoint(x: visible.minX + 50, y: visible.minY + 60)
+        panel.setFrameOrigin(inside)
+        controller.dragDidEnd(panel, id: id)
+        #expect(panel.frame.origin == inside)
+        let restored = controller.origin(for: screen, id: id, size: panel.frame.size)
+        #expect(abs(restored.x - inside.x) < 0.01 && abs(restored.y - inside.y) < 0.01)
+        controller.stop()
+    }
+
+    @Test func positionSurvivesHideAndShow() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let id = screen.displayID
+        let settings = makeSettings()
+        let controller = makeController(settings: settings)
+        controller.start()
+        let visible = screen.visibleFrame
+        let inside = NSPoint(x: visible.minX + 80, y: visible.minY + 90)
+        try #require(controller.panels[id]).setFrameOrigin(inside)
+        controller.dragDidEnd(try #require(controller.panels[id]), id: id)
+
+        settings.pinsVisible = false
+        #expect(controller.panels.isEmpty)
+        settings.pinsVisible = true
+        let origin = try #require(controller.panels[id]).frame.origin
+        #expect(abs(origin.x - inside.x) < 0.01 && abs(origin.y - inside.y) < 0.01)
+        controller.stop()
+    }
+
+    @Test func panelReportsDragEndOnlyWhenTheFrameMovedBetweenMouseDownAndUp() throws {
+        let panel = PinPanel(size: .regular)
+        var dragEnds = 0
+        panel.onDragEnd = { dragEnds += 1 }
+
+        let down = try #require(mouseEvent(.leftMouseDown, in: panel))
+        let up = try #require(mouseEvent(.leftMouseUp, in: panel))
+        panel.sendEvent(down)
+        panel.sendEvent(up)
+        #expect(dragEnds == 0)
+
+        panel.sendEvent(down)
+        panel.setFrameOrigin(NSPoint(x: panel.frame.minX + 40, y: panel.frame.minY))
+        panel.sendEvent(up)
+        #expect(dragEnds == 1)
+    }
+
+    private func mouseEvent(_ type: NSEvent.EventType, in panel: NSPanel) -> NSEvent? {
+        NSEvent.mouseEvent(
+            with: type,
+            location: NSPoint(x: 10, y: 10),
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: panel.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        )
     }
 }
