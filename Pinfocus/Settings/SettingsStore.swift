@@ -1,5 +1,5 @@
+import AppKit
 import Combine
-import CoreGraphics
 import Foundation
 
 /// Pin size options (FR-10). Point sizes live in `PinSize.dimensions` (PinView.swift).
@@ -8,8 +8,9 @@ enum PinSize: String, Codable, CaseIterable, Sendable {
     case regular
 }
 
-/// How the menu bar chip is coloured (FR-17).
-enum ChipColorMode: String, Codable, CaseIterable, Sendable {
+/// Where the ring and control colour comes from (FR-17). The menu bar chip is monochrome either way
+/// (Screens › Menu bar chip states): the accent lives in the pins and the popover only.
+enum AccentColorMode: String, Codable, CaseIterable, Sendable {
     case systemAccent
     case theme
 }
@@ -48,8 +49,9 @@ final class SettingsStore: ObservableObject {
         // Menu bar
         static let menuBarOnly = "menuBar.only"
         static let showDockIcon = "menuBar.showDockIcon"
-        static let chipColorMode = "menuBar.chipColorMode"
-        static let themeColor = "menuBar.themeColor"
+        // Appearance
+        static let accentColorMode = "appearance.accentColorMode"
+        static let themeColor = "appearance.themeColor"
         // Sounds
         static let focusEndSound = "sounds.focusEnd"
         static let breakEndSound = "sounds.breakEnd"
@@ -68,7 +70,7 @@ final class SettingsStore: ObservableObject {
         static let all: [String] = [
             focusMinutes, shortBreakMinutes, longBreakMinutes, roundsPerSet, autoStartNextPhase,
             pinsVisible, showOnAllDisplays, pinSize, pinOpacity, pinPositions, enabledDisplays,
-            menuBarOnly, showDockIcon, chipColorMode, themeColor,
+            menuBarOnly, showDockIcon, accentColorMode, themeColor,
             focusEndSound, breakEndSound, volume, muted, tickLast10Seconds, respectDoNotDisturb,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
         ]
@@ -92,8 +94,8 @@ final class SettingsStore: ObservableObject {
         Keys.enabledDisplays: Data(),
         Keys.menuBarOnly: false,
         Keys.showDockIcon: true,
-        Keys.chipColorMode: ChipColorMode.systemAccent.rawValue,
-        // sRGB hex; the system blue accent. Used only when `chipColorMode == .theme`.
+        Keys.accentColorMode: AccentColorMode.systemAccent.rawValue,
+        // sRGB hex; the system blue accent. Used only when `accentColorMode == .theme`.
         Keys.themeColor: "#007AFF",
         Keys.focusEndSound: SoundChoice.bell.rawValue,
         Keys.breakEndSound: SoundChoice.chime.rawValue,
@@ -129,8 +131,10 @@ final class SettingsStore: ObservableObject {
     // MARK: Menu bar
     @Published var menuBarOnly: Bool { didSet { set(menuBarOnly, Keys.menuBarOnly) } }
     @Published var showDockIcon: Bool { didSet { set(showDockIcon, Keys.showDockIcon) } }
-    @Published var chipColorMode: ChipColorMode { didSet { set(chipColorMode.rawValue, Keys.chipColorMode) } }
-    /// sRGB colour as `#RRGGBB`.
+
+    // MARK: Appearance
+    @Published var accentColorMode: AccentColorMode { didSet { set(accentColorMode.rawValue, Keys.accentColorMode) } }
+    /// sRGB colour as `#RRGGBB`; see `HexColor`.
     @Published var themeColor: String { didSet { set(themeColor, Keys.themeColor) } }
 
     // MARK: Sounds
@@ -170,7 +174,7 @@ final class SettingsStore: ObservableObject {
 
         menuBarOnly = userDefaults.bool(forKey: Keys.menuBarOnly)
         showDockIcon = userDefaults.bool(forKey: Keys.showDockIcon)
-        chipColorMode = Self.enumValue(ChipColorMode.self, userDefaults, Keys.chipColorMode, default: .systemAccent)
+        accentColorMode = Self.enumValue(AccentColorMode.self, userDefaults, Keys.accentColorMode, default: .systemAccent)
         themeColor = userDefaults.string(forKey: Keys.themeColor) ?? "#007AFF"
 
         focusEndSound = Self.enumValue(SoundChoice.self, userDefaults, Keys.focusEndSound, default: .bell)
@@ -193,6 +197,27 @@ final class SettingsStore: ObservableObject {
     }
 
     // MARK: - Derived
+
+    /// The ring and control colour (FR-17): the system accent, or the theme colour when chosen.
+    /// `PinView` and `PopoverView` both read this, so they switch together.
+    var accentColor: NSColor {
+        Self.makeAccentColor(mode: accentColorMode, themeHex: themeColor)
+    }
+
+    /// Emits the current accent colour and every change to it.
+    var accentColorPublisher: AnyPublisher<NSColor, Never> {
+        $accentColorMode
+            .combineLatest($themeColor)
+            .map { mode, hex in Self.makeAccentColor(mode: mode, themeHex: hex) }
+            .eraseToAnyPublisher()
+    }
+
+    static func makeAccentColor(mode: AccentColorMode, themeHex: String) -> NSColor {
+        switch mode {
+        case .systemAccent: .controlAccentColor
+        case .theme: NSColor(hex: themeHex) ?? .controlAccentColor
+        }
+    }
 
     /// The engine configuration implied by the current timer settings.
     var timerConfiguration: TimerConfiguration {

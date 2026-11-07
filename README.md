@@ -19,8 +19,10 @@ Open `Pinfocus.xcodeproj` and run the `Pinfocus` scheme, or from the terminal:
 xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' build
 ```
 
-On launch the app shows a floating pin on every display (or the menu bar display only, when “All
-displays” is off). There is no main window; pins and the menu bar chip are the UI.
+On launch the app shows a chip in the menu bar and a floating pin on every display (or the menu bar
+display only, when “All displays” is off). Click the chip for the popover; right-click it for a
+minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
+main window; pins and the menu bar chip are the UI.
 
 ## Tests
 
@@ -37,9 +39,9 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | --- | --- |
 | `Pinfocus/App` | `PinfocusApp` (SwiftUI lifecycle) and `AppDelegate` (owns every controller) |
 | `Pinfocus/Timer` | `TimerEngine`, the single source of truth, plus its clock and tick source |
-| `Pinfocus/Settings` | `SettingsStore`, `UserDefaults`-backed with registered defaults |
-| `Pinfocus/Pins` | Floating pin panels (M2); the spike panel lives here for now |
-| `Pinfocus/MenuBar` | Status item chip and popover (M3) |
+| `Pinfocus/Settings` | `SettingsStore`, `UserDefaults`-backed with registered defaults, and the Settings window |
+| `Pinfocus/Pins` | Floating pin panels, one per display, with the right-click menu |
+| `Pinfocus/MenuBar` | Status item chip (a template image, so it matches the menu bar), the popover and the fallback menu |
 | `Pinfocus/Sounds` | `SoundPlayer` (M4) |
 | `Pinfocus/Onboarding` | First-launch flow (M5) |
 | `Pinfocus/Resources` | Asset catalog |

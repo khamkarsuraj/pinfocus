@@ -82,17 +82,33 @@ final class PinMenu: NSObject {
     }
 
     /// The one intentional activation: the Settings scene is a normal window and needs the app in front.
+    /// `ActivationHelper` remembers the app the user came from and returns to it when Settings closes.
     static func showSettingsWindow() {
-        if #available(macOS 14, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
+        ActivationHelper.shared.activate()
+        // The app menu's "Settings…" item (⌘,) is what SwiftUI wires to its `Settings` scene; performing
+        // it is the one route that works on every macOS version. The selector names are the fallback.
+        if let item = settingsMenuItem(in: NSApp.mainMenu), let menu = item.menu {
+            menu.performActionForItem(at: menu.index(of: item))
+            return
         }
-        // macOS 14 renamed the SwiftUI `Settings` scene action; try the new name first.
         for name in ["showSettingsWindow:", "showPreferencesWindow:"]
         where NSApp.sendAction(Selector(name), to: nil, from: nil) {
             return
         }
+    }
+
+    /// The first enabled menu item bound to ⌘, anywhere in `menu`.
+    static func settingsMenuItem(in menu: NSMenu?) -> NSMenuItem? {
+        guard let menu else { return nil }
+        for item in menu.items {
+            if item.keyEquivalent == ",", item.keyEquivalentModifierMask == .command, item.action != nil {
+                return item
+            }
+            if let found = settingsMenuItem(in: item.submenu) {
+                return found
+            }
+        }
+        return nil
     }
 }
 

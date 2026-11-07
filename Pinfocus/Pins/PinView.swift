@@ -24,6 +24,7 @@ extension PinSize {
 /// from the PRD's 200 so the hover controls never crowd the time), compact 120×48 pt.
 struct PinView: View {
     @ObservedObject var engine: TimerEngine
+    @ObservedObject var settings: SettingsStore
     var size: PinSize = .regular
 
     @State private var isHovering = false
@@ -35,7 +36,12 @@ struct PinView: View {
 
     var body: some View {
         HStack(spacing: isRegular ? 12 : 8) {
-            PinProgressRing(progress: progress, state: engine.state, isBreak: engine.phase.isBreak)
+            PinProgressRing(
+                progress: progress,
+                state: engine.state,
+                isBreak: engine.phase.isBreak,
+                accent: Color(nsColor: settings.accentColor)
+            )
                 .frame(width: isRegular ? 40 : 30, height: isRegular ? 40 : 30)
                 // Design principle 4: the ring colour crossfades over 300 ms on a phase change.
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.phase)
@@ -111,11 +117,13 @@ struct PinView: View {
 }
 
 /// Ring with a 3.5 pt track at 12 % primary and accent progress with round caps starting at 12 o'clock.
-/// Break uses a softer accent; paused uses grey with pause bars in the centre.
+/// Break uses a softer accent; paused uses grey with pause bars in the centre. `accent` is the system
+/// accent or the theme colour from Settings › Appearance (FR-17).
 private struct PinProgressRing: View {
     let progress: Double
     let state: TimerState
     let isBreak: Bool
+    let accent: Color
 
     var body: some View {
         ZStack {
@@ -140,7 +148,7 @@ private struct PinProgressRing: View {
     private var ringColor: Color {
         switch state {
         case .paused: Color(nsColor: .secondaryLabelColor)
-        case .idle, .running: isBreak ? Color.accentColor.opacity(0.45) : Color.accentColor
+        case .idle, .running: isBreak ? accent.opacity(0.45) : accent
         }
     }
 }
