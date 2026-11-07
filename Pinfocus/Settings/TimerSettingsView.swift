@@ -78,7 +78,6 @@ struct SettingsStepper: View {
                     .foregroundStyle(.secondary)
                 Stepper(title, value: $value, in: range)
                     .labelsHidden()
-                    .accessibilityLabel(title)
                     .accessibilityValue(text)
             }
         }

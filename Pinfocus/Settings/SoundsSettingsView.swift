@@ -20,6 +20,7 @@ struct SoundsSettingsView: View {
                 } maximumValueLabel: {
                     Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
                 }
+                .accessibilityLabel("Volume")
                 .accessibilityValue("\(Int((settings.volume * 100).rounded())) percent")
                 Toggle(isOn: $settings.muted) {
                     Text("Mute")
@@ -55,10 +56,10 @@ struct SoundsSettingsView: View {
                 Button {
                     player.preview(selection.wrappedValue)
                 } label: {
-                    Image(systemName: "play.circle")
+                    Label(previewLabel, systemImage: "play.circle")
+                        .labelStyle(.iconOnly)
                 }
                 .disabled(selection.wrappedValue == .none)
-                .accessibilityLabel(previewLabel)
                 .help("Play at the current volume")
             }
         }
