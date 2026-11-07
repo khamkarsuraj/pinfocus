@@ -8,15 +8,18 @@ struct PinDisplay: Equatable, Sendable {
     let frame: CGRect
     /// The frame minus the menu bar and Dock; pins live inside it.
     let visibleFrame: CGRect
+    /// What the system calls the display ("Built-in Retina Display"); shown in Settings › Pins.
+    let name: String
 
-    init(id: DisplayID, frame: CGRect, visibleFrame: CGRect? = nil) {
+    init(id: DisplayID, frame: CGRect, visibleFrame: CGRect? = nil, name: String = "") {
         self.id = id
         self.frame = frame
         self.visibleFrame = visibleFrame ?? frame
+        self.name = name
     }
 
     init(screen: NSScreen) {
-        self.init(id: screen.displayID, frame: screen.frame, visibleFrame: screen.visibleFrame)
+        self.init(id: screen.displayID, frame: screen.frame, visibleFrame: screen.visibleFrame, name: screen.localizedName)
     }
 
     /// `NSScreen.screens` order: the display that carries the menu bar comes first.

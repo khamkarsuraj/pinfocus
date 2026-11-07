@@ -46,6 +46,8 @@ struct SettingsStoreTests {
         #expect(store.phonePickupsPerHour == 4)
         #expect(store.minutesPerPickup == 3)
         #expect(store.workHoursPerDay == 8)
+
+        #expect(store.lastSettingsTab == .general)
     }
 
     @Test func defaultsComeFromRegistrationNotFromStorage() {
@@ -104,6 +106,8 @@ struct SettingsStoreTests {
         store.minutesPerPickup = 2
         store.workHoursPerDay = 6
 
+        store.lastSettingsTab = .sounds
+
         // A second store over the same defaults must see every value.
         let reloaded = SettingsStore(userDefaults: defaults)
         #expect(reloaded.focusMinutes == 50)
@@ -136,6 +140,27 @@ struct SettingsStoreTests {
         #expect(reloaded.phonePickupsPerHour == 7)
         #expect(reloaded.minutesPerPickup == 2)
         #expect(reloaded.workHoursPerDay == 6)
+
+        #expect(reloaded.lastSettingsTab == .sounds)
+    }
+
+    @Test func restoreTimerDefaultsResetsTheFourValuesOnly() {
+        let store = SettingsStore(userDefaults: makeDefaults())
+        #expect(store.timerIsAtDefaults)
+        store.focusMinutes = 50
+        store.shortBreakMinutes = 10
+        store.longBreakMinutes = 30
+        store.roundsPerSet = 2
+        store.autoStartNextPhase = true
+        #expect(!store.timerIsAtDefaults)
+
+        store.restoreTimerDefaults()
+        #expect(store.timerIsAtDefaults)
+        #expect(store.focusMinutes == 25)
+        #expect(store.shortBreakMinutes == 5)
+        #expect(store.longBreakMinutes == 15)
+        #expect(store.roundsPerSet == 4)
+        #expect(store.autoStartNextPhase == true)
     }
 
     @Test func unknownEnumRawValueFallsBackToDefault() {

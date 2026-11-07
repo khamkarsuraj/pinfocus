@@ -23,6 +23,15 @@ enum SoundChoice: String, Codable, CaseIterable, Sendable {
     case none
 }
 
+/// The Settings window's tabs, in display order. The last one opened is remembered (#22).
+enum SettingsTab: String, Codable, CaseIterable, Sendable {
+    case general
+    case timer
+    case pins
+    case appearance
+    case sounds
+}
+
 /// Identifier of a display, from `NSScreen`'s `NSScreenNumber` device description key.
 typealias DisplayID = UInt32
 
@@ -65,6 +74,8 @@ final class SettingsStore: ObservableObject {
         static let phonePickupsPerHour = "onboarding.phonePickupsPerHour"
         static let minutesPerPickup = "onboarding.minutesPerPickup"
         static let workHoursPerDay = "onboarding.workHoursPerDay"
+        // Settings window
+        static let lastSettingsTab = "settings.lastTab"
 
         /// Every key, for tests and for a future "reset all settings" action.
         static let all: [String] = [
@@ -73,15 +84,16 @@ final class SettingsStore: ObservableObject {
             menuBarOnly, showDockIcon, accentColorMode, themeColor,
             focusEndSound, breakEndSound, volume, muted, tickLast10Seconds, respectDoNotDisturb,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
+            lastSettingsTab,
         ]
     }
 
     /// Default values for every key. Single place to change a default.
     static let defaults: [String: Any] = [
-        Keys.focusMinutes: 25,
-        Keys.shortBreakMinutes: 5,
-        Keys.longBreakMinutes: 15,
-        Keys.roundsPerSet: 4,
+        Keys.focusMinutes: defaultTimerMinutes.focus,
+        Keys.shortBreakMinutes: defaultTimerMinutes.shortBreak,
+        Keys.longBreakMinutes: defaultTimerMinutes.longBreak,
+        Keys.roundsPerSet: defaultTimerMinutes.rounds,
         Keys.autoStartNextPhase: false,
         Keys.pinsVisible: true,
         // Decided in #14: pins show on every display by default. The product goal is the same timer
@@ -108,6 +120,7 @@ final class SettingsStore: ObservableObject {
         Keys.phonePickupsPerHour: 4,
         Keys.minutesPerPickup: 3,
         Keys.workHoursPerDay: 8,
+        Keys.lastSettingsTab: SettingsTab.general.rawValue,
     ]
 
     let userDefaults: UserDefaults
@@ -152,6 +165,9 @@ final class SettingsStore: ObservableObject {
     @Published var minutesPerPickup: Int { didSet { set(minutesPerPickup, Keys.minutesPerPickup) } }
     @Published var workHoursPerDay: Int { didSet { set(workHoursPerDay, Keys.workHoursPerDay) } }
 
+    // MARK: Settings window
+    @Published var lastSettingsTab: SettingsTab { didSet { set(lastSettingsTab.rawValue, Keys.lastSettingsTab) } }
+
     // MARK: - Init
 
     /// Registers defaults on `userDefaults` and loads every property from it.
@@ -189,11 +205,34 @@ final class SettingsStore: ObservableObject {
         phonePickupsPerHour = userDefaults.integer(forKey: Keys.phonePickupsPerHour)
         minutesPerPickup = userDefaults.integer(forKey: Keys.minutesPerPickup)
         workHoursPerDay = userDefaults.integer(forKey: Keys.workHoursPerDay)
+
+        lastSettingsTab = Self.enumValue(SettingsTab.self, userDefaults, Keys.lastSettingsTab, default: .general)
     }
 
     /// Registers the default for every key so first reads return defaults. Safe to call repeatedly.
     static func registerDefaults(in userDefaults: UserDefaults = .standard) {
         userDefaults.register(defaults: defaults)
+    }
+
+    // MARK: - Actions
+
+    /// The Pomodoro classic, restored by Settings › Timer "Restore defaults".
+    static let defaultTimerMinutes = (focus: 25, shortBreak: 5, longBreak: 15, rounds: 4)
+
+    /// Settings › Timer "Restore defaults": 25 / 5 / 15 minutes, 4 rounds. Auto-start is left alone.
+    func restoreTimerDefaults() {
+        focusMinutes = Self.defaultTimerMinutes.focus
+        shortBreakMinutes = Self.defaultTimerMinutes.shortBreak
+        longBreakMinutes = Self.defaultTimerMinutes.longBreak
+        roundsPerSet = Self.defaultTimerMinutes.rounds
+    }
+
+    /// True while every timer value is at its default, so the Restore button can be disabled.
+    var timerIsAtDefaults: Bool {
+        focusMinutes == Self.defaultTimerMinutes.focus
+            && shortBreakMinutes == Self.defaultTimerMinutes.shortBreak
+            && longBreakMinutes == Self.defaultTimerMinutes.longBreak
+            && roundsPerSet == Self.defaultTimerMinutes.rounds
     }
 
     // MARK: - Derived
