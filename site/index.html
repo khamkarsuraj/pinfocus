@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pinfocus</title>
+  <meta name="description" content="A Pomodoro timer for macOS that stays in view: a floating pin and a menu bar chip, visible over full-screen apps, never stealing focus.">
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root { --bg: #f5f5f7; --fg: #1d1d1f; --muted: #6e6e73; --accent: #ff6a3d; --card: #ffffff; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f5f5f7; --muted: #a1a1a6; --card: #1c1c1f; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 72px 16px 64px; }
+    h1 { font-size: 40px; letter-spacing: -0.02em; margin: 0 0 8px; }
+    h2 { font-size: 22px; margin: 40px 0 8px; }
+    p { margin: 0 0 16px; }
+    .tagline { font-size: 21px; color: var(--muted); margin-bottom: 32px; }
+    .pin { display: inline-flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 12px 18px; box-shadow: 0 8px 30px rgba(0,0,0,.12); margin-bottom: 32px; }
+    .ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--accent) 0 38%, rgba(128,128,128,.18) 38% 100%); -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
+    .time { font: 600 26px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -0.5px; }
+    .sub { font-size: 11px; color: var(--muted); }
+    ul { padding-left: 20px; } li { margin-bottom: 6px; }
+    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+    footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Pinfocus</h1>
+  <p class="tagline">A Pomodoro timer for your Mac that stays in view.</p>
+  <div class="pin" aria-hidden="true"><div class="ring"></div><div><div class="time">15:27</div><div class="sub">Focus · Round 2 of 4</div></div></div>
+  <p>A small floating pin shows the time left in your focus or break over every app, full-screen ones included, and never steals focus from what you are doing. A chip in the menu bar shows the same time, with a popover for start, pause and skip.</p>
+  <ul>
+    <li>One pin per display, placed where you left it; pins return after sleep and display changes.</li>
+    <li>Three gentle sounds and a soft tick for the last ten seconds, or silence.</li>
+    <li>Your own focus, break and round lengths; the classic 25/5/15 is the default.</li>
+    <li>Light and dark, Reduce Motion, Increase Contrast, Reduce Transparency and VoiceOver all respected.</li>
+    <li>No account, no tracking, no network. Open source under the MIT license.</li>
+  </ul>
+  <h2>Get it</h2>
+  <p>Pinfocus 1.0 is heading to the Mac App Store. Until then, build it from <a href="https://github.com/khamkarsuraj/pinfocus">the source</a> with Xcode 26. macOS 13 Ventura or later, Apple silicon and Intel.</p>
+  <h2>Support</h2>
+  <p>Questions and bug reports: <a href="https://github.com/khamkarsuraj/pinfocus/issues">GitHub issues</a>.</p>
+  <footer><a href="privacy/">Privacy policy</a> · © 2026 Suraj Khamkar</footer>
+</main>
+</body>
+</html>

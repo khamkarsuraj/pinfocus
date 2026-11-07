@@ -35,3 +35,7 @@ fastlane/test_output
 *.p12
 *.mobileprovision
 .env
+
+# Generated App Store screenshots (Tools/appstore_screenshots.sh)
+/AppStore/screenshots/
+__pycache__/
