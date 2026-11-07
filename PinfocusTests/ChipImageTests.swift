@@ -45,6 +45,13 @@ struct ChipImageTests {
         #expect(image.size.width < ChipImage.size(for: "00:00").width)
     }
 
+    @Test func idleIsTheRingAndDotTemplateFromTheAssetCatalog() {
+        let image = ChipImage.make(.idle)
+        #expect(image.name() == ChipImage.idleImageName, "The bundled 18 pt template, not the SF Symbol fallback")
+        #expect(image.size == NSSize(width: 18, height: 18))
+        #expect(image.isTemplate)
+    }
+
     @Test func focusKnocksTheDigitsOutOfTheFill() throws {
         let image = ChipImage.make(ChipContent(style: .focus, time: "88:88"))
         let bitmap = try #require(render(image))

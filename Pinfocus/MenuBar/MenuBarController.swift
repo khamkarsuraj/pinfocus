@@ -21,6 +21,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private(set) var statusItem: NSStatusItem?
     private(set) var popover: NSPopover?
     private(set) var lastContent: ChipContent?
+    private(set) var highlightPanel: ChipHighlightPanel?
     private var cancellables = Set<AnyCancellable>()
 
     init(engine: TimerEngine, settings: SettingsStore) {
@@ -61,6 +62,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         cancellables.removeAll()
         popover?.performClose(nil)
         popover = nil
+        endHighlight()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
         }
@@ -80,6 +82,37 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let value = ChipContent.accessibilityValue(phase: engine.phase, state: engine.state, remaining: remaining)
         button.setAccessibilityValue(value)
         button.toolTip = "Pinfocus: \(value)"
+    }
+
+    // MARK: - Highlight (FR-29)
+
+    /// Draws a ring in the accent colour around the chip for `duration` seconds, pulsing three times so
+    /// the eye finds it (Screens › Onboarding — Place your first pin). With Reduce Motion the ring is
+    /// still, and it appears and goes without a fade. The ring never takes mouse events.
+    func highlightChip(duration: TimeInterval = 4, reduceMotion: Bool? = nil) {
+        guard let button = statusItem?.button, let window = button.window else { return }
+        endHighlight()
+        let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
+        let reduceMotion = reduceMotion ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let panel = ChipHighlightPanel(around: frame, accent: settings.accentColor)
+        highlightPanel = panel
+        panel.orderFrontRegardless()
+        if !reduceMotion {
+            panel.pulse(times: 3, over: min(duration, 2.4))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self, weak panel] in
+            guard let self, let panel, panel === highlightPanel else { return }
+            if reduceMotion {
+                endHighlight()
+            } else {
+                panel.fadeOut { [weak self] in self?.endHighlight() }
+            }
+        }
+    }
+
+    func endHighlight() {
+        highlightPanel?.orderOut(nil)
+        highlightPanel = nil
     }
 
     // MARK: - Click handling
@@ -125,7 +158,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private func makePopover() -> NSPopover {
         let popover = NSPopover()
         popover.behavior = .transient
-        popover.animates = true
+        // Reduce Motion: the popover appears in place instead of growing out of the chip (#27).
+        popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         popover.delegate = self
         let view = PopoverView(engine: engine, settings: settings, dismiss: { [weak popover] in popover?.performClose(nil) })
         let host = PopoverHostingController(rootView: view)
@@ -147,5 +181,79 @@ private final class PopoverHostingController: NSHostingController<PopoverView> {
 
     override func cancelOperation(_ sender: Any?) {
         popover?.performClose(sender)
+    }
+}
+
+/// A transparent, click-through panel that draws a 2 pt rounded ring just outside the chip, above the
+/// menu bar.
+final class ChipHighlightPanel: NSPanel {
+    static let inset: CGFloat = -4
+    static let lineWidth: CGFloat = 2
+
+    init(around chipFrame: NSRect, accent: NSColor) {
+        let frame = chipFrame.insetBy(dx: Self.inset, dy: Self.inset)
+        super.init(contentRect: frame, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        ignoresMouseEvents = true
+        isReleasedWhenClosed = false
+        isExcludedFromWindowsMenu = true
+        contentView = RingView(accent: accent)
+        setAccessibilityElement(false)
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    /// Fades the ring to a quarter and back `times` times across `seconds`. The steps are scheduled up
+    /// front rather than chained on animation completions, which only arrive while the run loop spins.
+    func pulse(times: Int, over seconds: TimeInterval) {
+        guard times > 0 else { return }
+        let half = seconds / Double(times) / 2
+        for step in 0..<(times * 2) {
+            let target: CGFloat = step.isMultiple(of: 2) ? 0.25 : 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + half * Double(step)) { [weak self] in
+                guard let self, isVisible else { return }
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = half
+                    self.animator().alphaValue = target
+                }
+            }
+        }
+    }
+
+    func fadeOut(then completion: @escaping @MainActor () -> Void) {
+        let duration = 0.3
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            animator().alphaValue = 0
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: completion)
+    }
+
+    private final class RingView: NSView {
+        let accent: NSColor
+
+        init(accent: NSColor) {
+            self.accent = accent
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) is not supported")
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            let width = ChipHighlightPanel.lineWidth
+            let radius = ChipImage.cornerRadius - ChipHighlightPanel.inset
+            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: width / 2, dy: width / 2), xRadius: radius, yRadius: radius)
+            path.lineWidth = width
+            accent.setStroke()
+            path.stroke()
+        }
     }
 }

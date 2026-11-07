@@ -26,6 +26,8 @@ struct PinView: View {
     @ObservedObject var engine: TimerEngine
     @ObservedObject var settings: SettingsStore
     var size: PinSize = .regular
+    /// Draws the Reduce Transparency surface regardless of the system setting (snapshot renders).
+    var solidSurface = false
 
     @State private var isHovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -83,9 +85,9 @@ struct PinView: View {
             }
         }
         .frame(width: size.dimensions.width, height: size.dimensions.height)
-        .modifier(PinSurface())
+        .modifier(PinSurface(forceSolid: solidSurface))
         .opacity(isPaused ? 0.72 : 1)
-        .animation(.easeInOut(duration: 0.15), value: isHovering)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(subtitle)
@@ -178,6 +180,8 @@ private struct PinControlButton: View {
 /// on macOS 13–15, a solid system background when Reduce Transparency is on, and a 1.5 pt border
 /// when Increase Contrast is on.
 private struct PinSurface: ViewModifier {
+    var forceSolid = false
+
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -198,7 +202,7 @@ private struct PinSurface: ViewModifier {
 
     @ViewBuilder
     private func surface(_ content: Content, in shape: RoundedRectangle) -> some View {
-        if reduceTransparency {
+        if reduceTransparency || forceSolid {
             content.background(Color(nsColor: .windowBackgroundColor), in: shape)
         } else if #available(macOS 26, *) {
             content.glassEffect(.regular, in: shape)

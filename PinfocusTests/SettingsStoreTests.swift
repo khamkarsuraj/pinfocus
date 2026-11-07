@@ -44,7 +44,7 @@ struct SettingsStoreTests {
         #expect(store.launchAtLogin == false)
         #expect(store.hasCompletedOnboarding == false)
         #expect(store.phonePickupsPerHour == 4)
-        #expect(store.minutesPerPickup == 3)
+        #expect(store.minutesPerPickup == 4)
         #expect(store.workHoursPerDay == 8)
 
         #expect(store.lastSettingsTab == .general)

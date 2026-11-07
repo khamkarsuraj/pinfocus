@@ -25,6 +25,55 @@ struct MenuBarControllerTests {
         #expect(controller.lastContent == .idle)
     }
 
+    @Test func highlightRingsTheChipThenGoesAway() async throws {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        defer { controller.stop() }
+
+        controller.highlightChip(duration: 0.1, reduceMotion: true)
+        let panel = try #require(controller.highlightPanel)
+        #expect(panel.isVisible)
+        #expect(panel.ignoresMouseEvents)
+        #expect(!panel.canBecomeKey)
+        let chip = try #require(controller.statusItem?.button?.window?.frame)
+        #expect(panel.frame.width > chip.width || panel.frame.height >= chip.height, "The ring sits just outside the chip")
+
+        await waitUntil { controller.highlightPanel == nil }
+        #expect(controller.highlightPanel == nil)
+    }
+
+    @Test func highlightWithMotionFadesOutAfterItsDuration() async throws {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        defer { controller.stop() }
+
+        controller.highlightChip(duration: 0.1, reduceMotion: false)
+        #expect(controller.highlightPanel != nil)
+        await waitUntil { controller.highlightPanel == nil }
+        #expect(controller.highlightPanel == nil)
+    }
+
+    /// Polls the main actor until `condition` holds or three seconds pass. The highlight's steps are
+    /// dispatched to the main queue, which other main-actor tests can keep busy for a while.
+    private func waitUntil(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    @Test func stopRemovesAHighlightInProgress() {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        controller.highlightChip(duration: 10, reduceMotion: true)
+        #expect(controller.highlightPanel != nil)
+        controller.stop()
+        #expect(controller.highlightPanel == nil)
+    }
+
     @Test func chipFollowsTheEngine() async {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let controller = MenuBarController(engine: engine, settings: makeSettings())

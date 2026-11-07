@@ -13,6 +13,7 @@ struct PinfocusApp: App {
                 .environmentObject(appDelegate.engine)
                 .environmentObject(appDelegate.soundPlayer)
                 .environmentObject(appDelegate.launchAtLogin)
+                .environmentObject(appDelegate.onboarding)
         }
     }
 }

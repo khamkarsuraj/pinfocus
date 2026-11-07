@@ -51,23 +51,32 @@ private struct MinuteStepper: View {
     }
 
     var body: some View {
-        SettingsStepper(title, value: $value, in: TimerSettingsView.minuteRange, text: "\(value) min")
+        SettingsStepper(
+            title,
+            value: $value,
+            in: TimerSettingsView.minuteRange,
+            text: "\(value) min",
+            spoken: "\(value) \(value == 1 ? "minute" : "minutes")"
+        )
     }
 }
 
 /// Label on the left, the value and the stepper on the right, the way System Settings lays steppers out.
-/// VoiceOver reads the title as the stepper's label and `text` as its value.
+/// VoiceOver reads the title as the stepper's label and `spoken` (default `text`) as its value, so an
+/// abbreviated "25 min" on screen is read as "25 minutes" (#28).
 struct SettingsStepper: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
     let text: String
+    let spoken: String
 
-    init(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>, text: String) {
+    init(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>, text: String, spoken: String? = nil) {
         self.title = title
         _value = value
         self.range = range
         self.text = text
+        self.spoken = spoken ?? text
     }
 
     var body: some View {
@@ -78,7 +87,7 @@ struct SettingsStepper: View {
                     .foregroundStyle(.secondary)
                 Stepper(title, value: $value, in: range)
                     .labelsHidden()
-                    .accessibilityValue(text)
+                    .accessibilityValue(spoken)
             }
         }
     }

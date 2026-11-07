@@ -117,8 +117,9 @@ final class SettingsStore: ObservableObject {
         Keys.respectDoNotDisturb: true,
         Keys.launchAtLogin: false,
         Keys.hasCompletedOnboarding: false,
+        // Screens › Onboarding: "3–5" an hour, 4 minutes a check, an 8-hour day (about 2 hours a day).
         Keys.phonePickupsPerHour: 4,
-        Keys.minutesPerPickup: 3,
+        Keys.minutesPerPickup: 4,
         Keys.workHoursPerDay: 8,
         Keys.lastSettingsTab: SettingsTab.general.rawValue,
     ]
