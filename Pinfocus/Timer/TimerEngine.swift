@@ -32,6 +32,10 @@ final class TimerEngine: ObservableObject {
 
     let phaseDidEnd = PassthroughSubject<PhaseTransition, Never>()
 
+    /// Emitted on every tick that does not end the phase, with the seconds still to run. Drives the
+    /// last-10-seconds tick sound (#43); nothing is sent while paused or idle, or on the ending tick.
+    let didTick = PassthroughSubject<TimeInterval, Never>()
+
     private let clock: any TimerClock
     private let tickSource: any TickSource
 
@@ -136,6 +140,8 @@ final class TimerEngine: ObservableObject {
         tickDate = clock.now()
         if tickDate >= endDate {
             completePhase()
+        } else {
+            didTick.send(endDate.timeIntervalSince(tickDate))
         }
     }
 

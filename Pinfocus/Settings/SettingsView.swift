@@ -1,14 +1,28 @@
 import SwiftUI
 
-/// The Settings window (Screens › Settings). General and Appearance landed with the menu bar (M3);
-/// Timer, Pins and Sounds follow in M4 (#22). Every control is bound to `SettingsStore` and applies live.
+/// The Settings window (Screens › Settings, #22): General, Timer, Pins, Appearance and Sounds. There is
+/// no Shortcuts tab, since the app has no shortcuts. Every control is bound to `SettingsStore` and applies
+/// live; there is no Save button. The last tab opened is remembered.
 struct SettingsView: View {
+    @EnvironmentObject private var settings: SettingsStore
+
     var body: some View {
-        TabView {
+        TabView(selection: $settings.lastSettingsTab) {
             GeneralSettingsView()
                 .tabItem { Label("General", systemImage: "gearshape") }
+                .tag(SettingsTab.general)
+            TimerSettingsView()
+                .tabItem { Label("Timer", systemImage: "timer") }
+                .tag(SettingsTab.timer)
+            PinsSettingsView()
+                .tabItem { Label("Pins", systemImage: "pin") }
+                .tag(SettingsTab.pins)
             AppearanceSettingsView()
                 .tabItem { Label("Appearance", systemImage: "paintpalette") }
+                .tag(SettingsTab.appearance)
+            SoundsSettingsView()
+                .tabItem { Label("Sounds", systemImage: "speaker.wave.2") }
+                .tag(SettingsTab.sounds)
         }
         .frame(width: 480)
     }
@@ -16,21 +30,59 @@ struct SettingsView: View {
 
 struct GeneralSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
+    @EnvironmentObject private var launchAtLogin: LaunchAtLoginController
 
     var body: some View {
         Form {
-            Toggle(isOn: $settings.showDockIcon) {
-                Text("Show Dock icon")
-                Text("Shows Pinfocus in the Dock and the app switcher.")
+            Section {
+                Toggle(isOn: launchAtLoginBinding) {
+                    Text("Launch at login")
+                    Text("Starts Pinfocus when you log in. The chip appears; no window opens.")
+                }
+                .accessibilityHint("Adds or removes Pinfocus as a login item")
+                if let message = launchAtLogin.message {
+                    HStack(alignment: .firstTextBaseline) {
+                        Label(message.text, systemImage: "exclamationmark.triangle")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Open Login Items…") { launchAtLogin.openLoginItemsSettings() }
+                            .controlSize(.small)
+                    }
+                }
+                Toggle(isOn: $settings.showDockIcon) {
+                    Text("Show Dock icon")
+                    Text("Shows Pinfocus in the Dock and the app switcher.")
+                }
+                .disabled(settings.menuBarOnly)
+                Toggle(isOn: $settings.menuBarOnly) {
+                    Text("Menu bar only")
+                    Text("Hides pins and the Dock icon. Just the chip.")
+                }
             }
-            .disabled(settings.menuBarOnly)
-            Toggle(isOn: $settings.menuBarOnly) {
-                Text("Menu bar only")
-                Text("Hides pins and the Dock icon. Just the chip.")
+            Section {
+                LabeledContent {
+                    Button("Run again…") {}
+                        .disabled(true)
+                        .help("Available once onboarding ships in 1.0.")
+                } label: {
+                    Text("Onboarding")
+                    Text("Redo the phone-time questions and suggested lengths.")
+                }
+            } footer: {
+                Text("Pinfocus \(Self.version) · No analytics. Everything stays on this Mac.")
             }
         }
         .formStyle(.grouped)
+        .onAppear(perform: launchAtLogin.refresh)
     }
+
+    /// The system's answer, not the cached setting: see `LaunchAtLoginController`.
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
+    }
+
+    static let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
 }
 
 struct AppearanceSettingsView: View {

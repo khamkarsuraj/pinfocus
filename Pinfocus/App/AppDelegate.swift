@@ -10,13 +10,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private(set) var activationPolicy: ActivationPolicyController?
     private(set) var pinWindowController: PinWindowController?
     private(set) var menuBarController: MenuBarController?
-    private(set) var soundPlayer: SoundPlayer?
+    let soundPlayer: SoundPlayer
+    let launchAtLogin: LaunchAtLoginController
     private var cancellables = Set<AnyCancellable>()
 
     override init() {
         SettingsStore.registerDefaults()
         settings = SettingsStore()
         engine = TimerEngine(configuration: settings.timerConfiguration)
+        soundPlayer = SoundPlayer(engine: engine, settings: settings)
+        launchAtLogin = LaunchAtLoginController(settings: settings)
         super.init()
     }
 
@@ -42,10 +45,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
         let pins = PinWindowController(engine: engine, settings: settings)
         pinWindowController = pins
-        // Future owner (M4). Stub today so the ownership graph is in place.
-        soundPlayer = SoundPlayer(engine: engine, settings: settings)
-
         pins.start()
+
+        // Sounds are preloaded here, after the chip and pins are up, so they never delay the first paint.
+        soundPlayer.start()
+        launchAtLogin.start()
 
         // Closing the last real window (Settings) hands activation back to the app the user came from.
         NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)

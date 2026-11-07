@@ -11,6 +11,8 @@ struct PinfocusApp: App {
             SettingsView()
                 .environmentObject(appDelegate.settings)
                 .environmentObject(appDelegate.engine)
+                .environmentObject(appDelegate.soundPlayer)
+                .environmentObject(appDelegate.launchAtLogin)
         }
     }
 }
