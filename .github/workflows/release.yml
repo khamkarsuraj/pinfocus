@@ -1,0 +1,108 @@
+name: Release
+
+# Archives a signed Universal build and uploads it to App Store Connect (TestFlight). Runs on a
+# `v*` tag or by hand. The build number (CFBundleVersion) is the workflow run number, so every upload
+# is unique and traceable to a run; the marketing version comes from the project.
+#
+# Required repository secrets:
+#   APPLE_TEAM_ID          Developer team ID (10 characters)
+#   ASC_KEY_ID             App Store Connect API key ID
+#   ASC_ISSUER_ID          App Store Connect API issuer ID
+#   ASC_API_KEY_P8         The .p8 key contents, base64-encoded
+#   DIST_CERTIFICATES_P12  A .p12 holding the "Apple Distribution" and "Mac Installer Distribution"
+#                          certificates with their private keys, base64-encoded
+#   DIST_CERTIFICATES_PASSWORD  The .p12 password
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Archive and upload to TestFlight
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ARCHIVE_PATH: ${{ github.workspace }}/build/Pinfocus.xcarchive
+      EXPORT_PATH: ${{ github.workspace }}/build/export
+      KEYCHAIN_PATH: ${{ runner.temp }}/release.keychain-db
+      API_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show toolchain
+        run: xcodebuild -version
+
+      - name: Install the App Store Connect API key
+        run: echo "${{ secrets.ASC_API_KEY_P8 }}" | base64 --decode > "$API_KEY_PATH"
+
+      - name: Import the distribution certificates into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.DIST_CERTIFICATES_P12 }}
+          P12_PASSWORD: ${{ secrets.DIST_CERTIFICATES_PASSWORD }}
+        run: |
+          keychain_password=$(uuidgen)
+          security create-keychain -p "$keychain_password" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$keychain_password" "$KEYCHAIN_PATH"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A \
+            -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          rm "$RUNNER_TEMP/dist.p12"
+
+      - name: Archive (Universal, Release)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project Pinfocus.xcodeproj \
+            -scheme Pinfocus \
+            -destination 'generic/platform=macOS' \
+            -configuration Release \
+            -archivePath "$ARCHIVE_PATH" \
+            -skipPackagePluginValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$API_KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+          | xcbeautify --renderer github-actions
+
+      - name: Export and upload to App Store Connect
+        run: |
+          set -o pipefail
+          sed "s/TEAM_ID/${{ secrets.APPLE_TEAM_ID }}/" .github/release/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$EXPORT_PATH" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$API_KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+          | xcbeautify --renderer github-actions
+
+      - name: Keep the archive's dSYMs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pinfocus-${{ github.run_number }}-dSYMs
+          path: ${{ env.ARCHIVE_PATH }}/dSYMs
+          if-no-files-found: ignore
+
+      - name: Remove the keychain and key
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN_PATH" || true
+          rm -f "$API_KEY_PATH"

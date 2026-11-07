@@ -46,7 +46,30 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | `Pinfocus/Sounds` | `SoundPlayer` (plays the chosen sound when a phase ends) and the `BundledSound` list |
 | `Pinfocus/Onboarding` | First-launch flow (M5) |
 | `Pinfocus/Resources` | Asset catalog and the bundled sounds (`Sounds/`, with `LICENSES.md`) |
-| `Tools` | `generate_sounds.py`, which synthesises the bundled sounds (numpy + afconvert) |
+| `Tools` | `generate_sounds.py` (bundled sounds), `generate_app_icon.swift`, `measure_performance.sh` and `measure_timer_accuracy.py` (the numbers below), `appstore_screenshots.sh` (App Store screenshots from the real views) |
+| `AppStore` | Listing copy, review notes and the privacy answers for App Store Connect; `screenshots/` is generated and not committed |
+| `site` | The landing page and privacy policy, deployed to GitHub Pages by `pages.yml` |
+
+## Performance
+
+Targets from the PRD, measured on a Release build with `Tools/measure_performance.sh` (CPU, memory,
+size, launch) and `Tools/measure_timer_accuracy.py` (drift). Numbers from 2026-11-07, build at the
+M6 merge:
+
+| Target | Measured | Machine |
+| --- | --- | --- |
+| CPU under 1 % average with a pin visible and the timer running | **1.3 %** over 5 min (0.0 % while paused or idle); see #63 | Apple M3 Pro, macOS 26.6.2 |
+| Memory under 60 MB with pins on 3 displays | 22–34 MB physical footprint with 1 display (3 displays not yet measured) | Apple M3 Pro, macOS 26.6.2 |
+| App size under 25 MB | 4.8 MB on disk, 1.4 MB zipped (Universal) | — |
+| Chip visible within 1 s of launch | 805 ms cold, 242 ms warm (Release) | Apple M3 Pro, macOS 26.6.2 |
+| Drift under 1 s per hour | not yet measured (`Tools/measure_timer_accuracy.py`, a 60-minute run; see #33) | Apple M3 Pro, macOS 26.6.2 |
+
+Remaining time is computed from the phase's end date on every tick, never from counted ticks, so a
+late or missed tick (sleep, heavy load) cannot accumulate drift; `TimerEngineTests` cover sleep/wake
+and clock jumps with a manual clock. The CPU figure is the one miss: the whole cost is the once-a-second
+redraw of the pin and the menu bar chip (a Time Profiler trace is on #33), tracked in #63. Still to
+measure: an M1 MacBook Air and a 2018 Intel MacBook Pro for the launch target, and a 3-display Mac
+for memory.
 
 ## License
 

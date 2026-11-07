@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pinfocus privacy policy</title>
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root { --bg: #f5f5f7; --fg: #1d1d1f; --muted: #6e6e73; --accent: #ff6a3d; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f5f5f7; --muted: #a1a1a6; } }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 72px 16px 64px; }
+    h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 4px; }
+    h2 { font-size: 20px; margin: 32px 0 8px; }
+    p, li { margin: 0 0 12px; }
+    .date { color: var(--muted); margin-bottom: 32px; }
+    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Pinfocus privacy policy</h1>
+  <p class="date">Effective 7 November 2026</p>
+
+  <h2>Summary</h2>
+  <p>Pinfocus collects no data. It has no account, no analytics, no advertising and no network code. Nothing you do in the app leaves your Mac.</p>
+
+  <h2>What the app stores</h2>
+  <p>Pinfocus keeps its settings in the app's own sandboxed preferences on your Mac: timer lengths, pin positions, sound choices, appearance options, whether onboarding has been completed, and the three onboarding answers (phone pickups per hour, minutes per pickup, working hours per day). These are used only to run the app and are never transmitted. Deleting the app's container (<code>~/Library/Containers/app.pinfocus.mac</code>) removes them.</p>
+
+  <h2>What the app does not do</h2>
+  <ul>
+    <li>It makes no network requests. The app has no networking code and no network entitlement, so the system sandbox would block one.</li>
+    <li>It includes no third-party software development kits.</li>
+    <li>It does not read your clipboard, files, contacts, calendar, location, camera or microphone, and asks for no permissions.</li>
+  </ul>
+
+  <h2>Apple and TestFlight</h2>
+  <p>If you install Pinfocus from the Mac App Store or TestFlight, Apple may share aggregated, anonymised crash reports and usage statistics with the developer under Apple's own terms, and only if you have opted in to sharing analytics with developers in System Settings. The developer does not add any of its own reporting.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes, the new version will be published at this address with a new effective date. Questions: <a href="https://github.com/khamkarsuraj/pinfocus/issues">open an issue on GitHub</a>.</p>
+</main>
+</body>
+</html>
