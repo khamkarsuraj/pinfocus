@@ -34,7 +34,8 @@ struct PinDisplay: Equatable, Sendable {
 /// follows whichever display carries the menu bar. A pin can be dragged anywhere on its own display; on
 /// mouse-up it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of
 /// that frame (see `PinPlacement`). Right-click or Control-click opens `PinMenu`; "Hide pins" there
-/// flips `pinsVisible`, which this controller follows like every other setting.
+/// flips `pinsVisible`, which this controller follows like every other setting. Menu-bar-only mode (FR-20)
+/// hides the pins the same way without touching `pinsVisible`, so turning it off restores them.
 @MainActor
 final class PinWindowController {
     /// Inset of the default position from the right edge and from the menu bar (design principle 1).
@@ -69,10 +70,10 @@ final class PinWindowController {
         // `@Published` emits from `willSet`, so the new values are taken from the publisher rather than
         // read back from the store.
         settings.$pinsVisible
-            .combineLatest(settings.$showOnAllDisplays, settings.$pinSize)
+            .combineLatest(settings.$menuBarOnly, settings.$showOnAllDisplays, settings.$pinSize)
             .dropFirst()
-            .sink { [weak self] visible, allDisplays, size in
-                self?.reconcile(visible: visible, allDisplays: allDisplays, size: size)
+            .sink { [weak self] visible, menuBarOnly, allDisplays, size in
+                self?.reconcile(visible: visible && !menuBarOnly, allDisplays: allDisplays, size: size)
             }
             .store(in: &cancellables)
 
@@ -96,7 +97,11 @@ final class PinWindowController {
 
     /// Makes the panel set match the displays that should carry a pin right now. Idempotent.
     func reconcile() {
-        reconcile(visible: settings.pinsVisible, allDisplays: settings.showOnAllDisplays, size: settings.pinSize)
+        reconcile(
+            visible: settings.pinsVisible && !settings.menuBarOnly,
+            allDisplays: settings.showOnAllDisplays,
+            size: settings.pinSize
+        )
     }
 
     private func reconcile(visible: Bool, allDisplays: Bool, size: PinSize) {
@@ -126,7 +131,7 @@ final class PinWindowController {
 
     private func makePanel(for display: PinDisplay, size: PinSize) -> PinPanel {
         let panel = PinPanel(size: size)
-        panel.contentView = NSHostingView(rootView: PinView(engine: engine, size: size))
+        panel.contentView = NSHostingView(rootView: PinView(engine: engine, settings: settings, size: size))
         panel.setFrameOrigin(origin(for: display, size: size.dimensions))
         panel.alphaValue = settings.pinOpacity
         panel.onDragEnd = { [weak self, weak panel] in

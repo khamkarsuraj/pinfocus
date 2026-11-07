@@ -82,17 +82,64 @@ final class PinMenu: NSObject {
     }
 
     /// The one intentional activation: the Settings scene is a normal window and needs the app in front.
+    /// `ActivationHelper` remembers the app the user came from and returns to it when Settings closes.
     static func showSettingsWindow() {
-        if #available(macOS 14, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
+        ActivationHelper.shared.activate()
+        // The app menu's "Settings…" item is what SwiftUI wires to its `Settings` scene; performing it is
+        // the one route that works on every macOS version. Sending the selector directly is the fallback.
+        if let item = settingsMenuItem(in: NSApp.mainMenu), let menu = item.menu {
+            menu.performActionForItem(at: menu.index(of: item))
+            return
         }
-        // macOS 14 renamed the SwiftUI `Settings` scene action; try the new name first.
-        for name in ["showSettingsWindow:", "showPreferencesWindow:"]
+        for name in Self.settingsSelectorNames
         where NSApp.sendAction(Selector(name), to: nil, from: nil) {
             return
         }
+    }
+
+    /// `showSettingsWindow:` on macOS 14 and later, `showPreferencesWindow:` on macOS 13.
+    static let settingsSelectorNames = ["showSettingsWindow:", "showPreferencesWindow:"]
+
+    /// The main menu's Settings… item. `MenuShortcuts` remembers it while stripping its ⌘,; before that,
+    /// or in a menu it has not seen, the item is found by its key equivalent, its action or its title.
+    static func settingsMenuItem(in menu: NSMenu?) -> NSMenuItem? {
+        if let item = MenuShortcuts.settingsItem, menu?.contains(item) == true {
+            return item
+        }
+        return firstItem(in: menu) { item in
+            guard let action = item.action else { return false }
+            return (item.keyEquivalent == "," && item.keyEquivalentModifierMask == .command)
+                || settingsSelectorNames.contains(NSStringFromSelector(action))
+                || settingsTitles.contains(item.title)
+        }
+    }
+
+    /// What AppKit and SwiftUI call the item; the app is not localised.
+    private static let settingsTitles = ["Settings…", "Preferences…"]
+
+    private static func firstItem(in menu: NSMenu?, where matches: (NSMenuItem) -> Bool) -> NSMenuItem? {
+        guard let menu else { return nil }
+        for item in menu.items {
+            if matches(item) {
+                return item
+            }
+            if let found = firstItem(in: item.submenu, where: matches) {
+                return found
+            }
+        }
+        return nil
+    }
+}
+
+private extension NSMenu {
+    /// True when `item` sits in this menu or in any submenu below it.
+    func contains(_ item: NSMenuItem) -> Bool {
+        var menu = item.menu
+        while let current = menu {
+            if current === self { return true }
+            menu = current.supermenu
+        }
+        return false
     }
 }
 

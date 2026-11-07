@@ -31,7 +31,7 @@ struct SettingsStoreTests {
 
         #expect(store.menuBarOnly == false)
         #expect(store.showDockIcon == true)
-        #expect(store.chipColorMode == .systemAccent)
+        #expect(store.accentColorMode == .systemAccent)
         #expect(store.themeColor == "#007AFF")
 
         #expect(store.focusEndSound == .bell)
@@ -88,7 +88,7 @@ struct SettingsStoreTests {
 
         store.menuBarOnly = true
         store.showDockIcon = false
-        store.chipColorMode = .theme
+        store.accentColorMode = .theme
         store.themeColor = "#FF8800"
 
         store.focusEndSound = .singingBowl
@@ -121,7 +121,7 @@ struct SettingsStoreTests {
 
         #expect(reloaded.menuBarOnly == true)
         #expect(reloaded.showDockIcon == false)
-        #expect(reloaded.chipColorMode == .theme)
+        #expect(reloaded.accentColorMode == .theme)
         #expect(reloaded.themeColor == "#FF8800")
 
         #expect(reloaded.focusEndSound == .singingBowl)

@@ -8,29 +8,9 @@ struct PinfocusApp: App {
 
     var body: some Scene {
         Settings {
-            SettingsPlaceholderView()
+            SettingsView()
                 .environmentObject(appDelegate.settings)
                 .environmentObject(appDelegate.engine)
         }
-    }
-}
-
-/// Placeholder until the Settings window (M4) lands.
-struct SettingsPlaceholderView: View {
-    @EnvironmentObject private var engine: TimerEngine
-    @EnvironmentObject private var settings: SettingsStore
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text("Pinfocus settings arrive in M4.")
-            Text("\(engine.phase.displayName) · round \(engine.round) of \(engine.roundsPerSet)")
-                .foregroundStyle(.secondary)
-                .font(.callout)
-            // The way back after "Hide pins" until the menu bar popover (M3) exists.
-            Toggle("Show pins", isOn: $settings.pinsVisible)
-                .padding(.top, 8)
-        }
-        .padding(32)
-        .frame(minWidth: 360, minHeight: 200)
     }
 }
