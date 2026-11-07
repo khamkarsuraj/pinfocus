@@ -41,13 +41,16 @@ struct ChipContent: Equatable, Sendable {
 ///
 /// 20 pt tall with a 6 pt radius; SF Mono 12 pt semibold digits, tabular, so the width only changes when
 /// the digit count does. Focus is a filled chip with the digits knocked out; break is a 1 pt outline;
-/// paused is the outline at secondary-label opacity with a pause glyph; idle is a pin icon, no digits.
+/// paused is the outline at secondary-label opacity with a pause glyph; idle is the ring-and-dot mark, no digits.
 enum ChipImage {
     static let height: CGFloat = 20
     static let cornerRadius: CGFloat = 6
     static let horizontalPadding: CGFloat = 6
     static let borderWidth: CGFloat = 1
     static let pausedOpacity: CGFloat = 0.5
+    /// The idle mark: the app icon's ring and dot, 18 pt, drawn by `Tools/generate_app_icon.swift` (#29).
+    static let idleImageName = "MenuBarIdle"
+    /// Fallback when the asset is missing (unit tests without the bundle).
     static let idleSymbolName = "pin.circle"
     static let idlePointSize: CGFloat = 18
 
@@ -72,6 +75,9 @@ enum ChipImage {
     }
 
     private static func idleImage() -> NSImage {
+        if let asset = NSImage(named: idleImageName) {
+            return asset
+        }
         let configuration = NSImage.SymbolConfiguration(pointSize: idlePointSize, weight: .regular)
         let symbol = NSImage(systemSymbolName: idleSymbolName, accessibilityDescription: nil)
         return symbol?.withSymbolConfiguration(configuration) ?? NSImage(size: NSSize(width: idlePointSize, height: height))

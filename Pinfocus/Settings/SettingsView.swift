@@ -31,6 +31,7 @@ struct SettingsView: View {
 struct GeneralSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var launchAtLogin: LaunchAtLoginController
+    @EnvironmentObject private var onboarding: OnboardingController
 
     var body: some View {
         Form {
@@ -62,9 +63,8 @@ struct GeneralSettingsView: View {
             }
             Section {
                 LabeledContent {
-                    Button("Run again…") {}
-                        .disabled(true)
-                        .help("Available once onboarding ships in 1.0.")
+                    Button("Run again…", action: onboarding.present)
+                        .accessibilityHint("Opens the onboarding window with your previous answers")
                 } label: {
                     Text("Onboarding")
                     Text("Redo the phone-time questions and suggested lengths.")

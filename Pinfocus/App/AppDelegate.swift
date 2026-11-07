@@ -10,9 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private(set) var activationPolicy: ActivationPolicyController?
     private(set) var pinWindowController: PinWindowController?
     private(set) var menuBarController: MenuBarController?
+    private(set) var onboarding: OnboardingController!
     let soundPlayer: SoundPlayer
     let launchAtLogin: LaunchAtLoginController
     private var cancellables = Set<AnyCancellable>()
+    private var pinsStarted = false
 
     override init() {
         SettingsStore.registerDefaults()
@@ -21,6 +23,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         soundPlayer = SoundPlayer(engine: engine, settings: settings)
         launchAtLogin = LaunchAtLoginController(settings: settings)
         super.init()
+        onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions(
+            placeFirstPin: { [weak self] in self?.startPins() },
+            highlightChip: { [weak self] in self?.menuBarController?.highlightChip() },
+            startFocus: { [engine] in engine.start() }
+        ))
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -43,19 +50,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             .sink { [engine] configuration in engine.configuration = configuration }
             .store(in: &cancellables)
 
-        let pins = PinWindowController(engine: engine, settings: settings)
-        pinWindowController = pins
-        pins.start()
+        pinWindowController = PinWindowController(engine: engine, settings: settings)
+        // First launch: the pins wait for onboarding's last step (or Skip), so "Your first pin is on
+        // screen" is true the moment it is read (FR-29). Every later launch shows them straight away.
+        if !onboarding.presentIfNeeded() {
+            startPins()
+        }
 
         // Sounds are preloaded here, after the chip and pins are up, so they never delay the first paint.
         soundPlayer.start()
         launchAtLogin.start()
+
+        // A new system accent (System Settings › Appearance) re-tints the pins and the popover live.
+        NotificationCenter.default.publisher(for: NSColor.systemColorsDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [settings] _ in settings.objectWillChange.send() }
+            .store(in: &cancellables)
 
         // Closing the last real window (Settings) hands activation back to the app the user came from.
         NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)
             .receive(on: DispatchQueue.main)
             .sink { _ in ActivationHelper.shared.yieldIfIdle() }
             .store(in: &cancellables)
+    }
+
+    /// Shows the pins. Safe to call more than once: onboarding asks on step 5 and again on Skip.
+    func startPins() {
+        guard !pinsStarted else { return }
+        pinsStarted = true
+        pinWindowController?.start()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
