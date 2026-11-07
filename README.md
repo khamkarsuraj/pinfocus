@@ -45,7 +45,7 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | `Pinfocus/MenuBar` | Status item chip (a template image, so it matches the menu bar), the popover and the fallback menu |
 | `Pinfocus/Sounds` | `SoundPlayer` (plays the chosen sound when a phase ends) and the `BundledSound` list |
 | `Pinfocus/Onboarding` | First-launch flow (M5) |
-| `Pinfocus/Resources` | Asset catalog and the three bundled sounds (`Sounds/`, with `LICENSES.md`) |
+| `Pinfocus/Resources` | Asset catalog and the bundled sounds (`Sounds/`, with `LICENSES.md`) |
 | `Tools` | `generate_sounds.py`, which synthesises the bundled sounds (numpy + afconvert) |
 
 ## License

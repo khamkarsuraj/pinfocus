@@ -1,17 +1,23 @@
 import Foundation
 
-/// The three sounds shipped in the app bundle (FR-22): `Resources/Sounds/<fileName>.m4a`, each under 3 s.
-/// Origin and licence: `Resources/Sounds/LICENSES.md`; the generator is `Tools/generate_sounds.py`.
+/// The sounds shipped in the app bundle: the three phase-end sounds (FR-22, each under 3 s) and the
+/// 70 ms tick for the last 10 seconds (#43). Files are `Resources/Sounds/<fileName>.m4a`; origin and
+/// licence in `Resources/Sounds/LICENSES.md`; the generator is `Tools/generate_sounds.py`.
 enum BundledSound: String, CaseIterable, Sendable {
     case bell
     case chime
     case singingBowl
+    case tick
+
+    /// The sounds a user can pick for a phase end; the tick is not one of them.
+    static let phaseEndSounds: [BundledSound] = [.bell, .chime, .singingBowl]
 
     var fileName: String {
         switch self {
         case .bell: "bell"
         case .chime: "chime"
         case .singingBowl: "singing-bowl"
+        case .tick: "tick"
         }
     }
 
@@ -20,6 +26,7 @@ enum BundledSound: String, CaseIterable, Sendable {
         case .bell: "Bell"
         case .chime: "Chime"
         case .singingBowl: "Singing bowl"
+        case .tick: "Tick"
         }
     }
 

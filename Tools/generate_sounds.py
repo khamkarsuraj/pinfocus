@@ -89,6 +89,17 @@ def singing_bowl():
     ], strike=0.012), fade_out=0.5)
 
 
+def tick():
+    """A soft wooden tick for the last 10 seconds (#43): 70 ms, two dull partials, normalised to
+    -12 dBFS so it sits well under the phase-end sounds at the same volume setting."""
+    signal = partials(0.07, [
+        (880.0, 1.00, 0.012, 0),
+        (440.0, 0.60, 0.020, 0),
+    ], strike=0.002)
+    quiet = 10 ** (-12 / 20)
+    return finish(signal, fade_out=0.02) / PEAK * quiet
+
+
 def write_wav(path, signal):
     data = np.clip(signal, -1.0, 1.0)
     pcm = (data * 32767).astype("<i2")
@@ -112,7 +123,7 @@ def report(name, signal):
 def main():
     out_dir = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out_dir, exist_ok=True)
-    for name, make in (("bell", bell), ("chime", chime), ("singing-bowl", singing_bowl)):
+    for name, make in (("bell", bell), ("chime", chime), ("singing-bowl", singing_bowl), ("tick", tick)):
         signal = make()
         report(name, signal)
         wav = os.path.join(out_dir, f"{name}.wav")

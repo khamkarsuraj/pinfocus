@@ -12,6 +12,25 @@ struct TimerEngineTests {
         TimerEngine(configuration: configuration, clock: clock, tickSource: ticks)
     }
 
+    @Test func didTickReportsSecondsLeftAndSkipsTheEndingTick() {
+        let engine = makeEngine(TimerConfiguration(
+            focusDuration: 3, shortBreakDuration: 1, longBreakDuration: 1, roundsPerSet: 4, autoStartNextPhase: false
+        ))
+        var reported: [TimeInterval] = []
+        let cancellable = engine.didTick.sink { reported.append($0) }
+        defer { cancellable.cancel() }
+
+        ticks.tick() // idle: nothing
+        engine.start()
+        for _ in 0..<3 {
+            clock.advance(by: 1)
+            ticks.tick()
+        }
+        #expect(engine.state == .idle)
+        #expect(engine.phase == .shortBreak)
+        #expect(reported == [2, 1])
+    }
+
     @Test func idleEngineReportsFullFocusDuration() {
         let engine = makeEngine()
         #expect(engine.phase == .focus)

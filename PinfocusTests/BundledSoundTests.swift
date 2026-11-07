@@ -2,7 +2,8 @@ import AVFoundation
 import Testing
 @testable import Pinfocus
 
-/// Acceptance criteria of #20: three files in the bundle, each under 3 s, all three under 500 KB.
+/// Acceptance criteria of #20 (three phase-end sounds, each under 3 s, under 500 KB together) and #43
+/// (a tick under 100 ms, quieter than the rest).
 struct BundledSoundTests {
     @Test func everySoundIsInTheBundle() {
         for sound in BundledSound.allCases {
@@ -15,10 +16,19 @@ struct BundledSoundTests {
             let url = try #require(sound.url)
             let file = try AVAudioFile(forReading: url)
             let seconds = Double(file.length) / file.processingFormat.sampleRate
-            #expect(seconds > 1.5 && seconds <= 3.0, "\(sound.fileName) is \(seconds) s")
+            if sound == .tick {
+                #expect(seconds < 0.1, "the tick is \(seconds) s")
+            } else {
+                #expect(seconds > 1.5 && seconds <= 3.0, "\(sound.fileName) is \(seconds) s")
+            }
             #expect(file.processingFormat.sampleRate == 44_100)
             #expect(file.processingFormat.channelCount == 1)
         }
+    }
+
+    @Test func phaseEndSoundsAreEverythingButTheTick() {
+        #expect(BundledSound.phaseEndSounds == [.bell, .chime, .singingBowl])
+        #expect(Set(BundledSound.allCases) == Set(BundledSound.phaseEndSounds + [.tick]))
     }
 
     @Test func allThreeTotalUnder500KB() throws {
@@ -43,8 +53,13 @@ struct BundledSoundTests {
                 peak = max(peak, abs(samples[index]))
             }
             let dBFS = 20 * log10(peak)
-            // AAC rounds the peak a little either way; the target is -3 dBFS with no clipping.
-            #expect(dBFS > -4.5 && dBFS < -1.5, "\(sound.fileName) peaks at \(dBFS) dBFS")
+            // AAC rounds the peak a little either way; the target is -3 dBFS with no clipping,
+            // and -12 dBFS for the tick so it sits under the phase-end sounds.
+            if sound == .tick {
+                #expect(dBFS > -14 && dBFS < -10, "the tick peaks at \(dBFS) dBFS")
+            } else {
+                #expect(dBFS > -4.5 && dBFS < -1.5, "\(sound.fileName) peaks at \(dBFS) dBFS")
+            }
         }
     }
 

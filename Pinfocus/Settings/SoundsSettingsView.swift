@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Settings › Sounds (Screens › Settings — Sounds; FR-21 to FR-23). The two pickers and their Preview
-/// buttons, the app's own volume, and Mute. Tick and Do Not Disturb are 1.1 (FR-24): shown, not yet live.
+/// Settings › Sounds (Screens › Settings — Sounds; FR-21 to FR-23, #43). The two pickers and their Preview
+/// buttons, the app's own volume, Mute and the last-10-seconds tick. Do Not Disturb is 1.1 (FR-24): shown,
+/// not yet live.
 struct SoundsSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var player: SoundPlayer
@@ -28,15 +29,19 @@ struct SoundsSettingsView: View {
                 }
             }
             Section {
-                Toggle("Gentle tick in the last 10 seconds", isOn: $settings.tickLast10Seconds)
-                    .disabled(true)
+                Toggle(isOn: $settings.tickLast10Seconds) {
+                    Text("Gentle tick in the last 10 seconds")
+                    Text("A soft tick once a second as a phase runs out, at the volume above.")
+                }
+            }
+            Section {
                 Toggle(isOn: $settings.respectDoNotDisturb) {
                     Text("Respect Do Not Disturb")
                     Text("Visual only while a Focus mode is on.")
                 }
                 .disabled(true)
             } footer: {
-                Text("The tick and Do Not Disturb arrive in 1.1.")
+                Text("Do Not Disturb arrives in 1.1.")
             }
         }
         .formStyle(.grouped)
