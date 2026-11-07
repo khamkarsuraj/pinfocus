@@ -62,7 +62,7 @@ M6 merge:
 | Memory under 60 MB with pins on 3 displays | 22–34 MB physical footprint with 1 display (3 displays not yet measured) | Apple M3 Pro, macOS 26.6.2 |
 | App size under 25 MB | 4.8 MB on disk, 1.4 MB zipped (Universal) | — |
 | Chip visible within 1 s of launch | 805 ms cold, 242 ms warm (Release) | Apple M3 Pro, macOS 26.6.2 |
-| Drift under 1 s per hour | __DRIFT__ | Apple M3 Pro, macOS 26.6.2 |
+| Drift under 1 s per hour | pending: 60-minute run in progress, result on #33 | Apple M3 Pro, macOS 26.6.2 |
 
 Remaining time is computed from the phase's end date on every tick, never from counted ticks, so a
 late or missed tick (sleep, heavy load) cannot accumulate drift; `TimerEngineTests` cover sleep/wake
