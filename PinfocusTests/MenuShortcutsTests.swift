@@ -37,7 +37,7 @@ struct MenuShortcutsTests {
         MenuShortcuts.removeAll(from: menu)
         let found = PinMenu.settingsMenuItem(in: menu)
         #expect(found?.title == "Settings…")
-        #expect(found?.keyEquivalent == "")
+        #expect(found?.keyEquivalent.isEmpty == true)
         #expect(found === MenuShortcuts.settingsItem)
     }
 
