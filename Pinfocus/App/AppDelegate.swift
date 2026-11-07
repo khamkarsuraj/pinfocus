@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MenuShortcuts.keepMainMenuBare()
+
         // The chip first: it is the always-available surface (NFR Startup).
         let menuBar = MenuBarController(engine: engine, settings: settings)
         menuBarController = menuBar

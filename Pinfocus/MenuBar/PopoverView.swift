@@ -57,7 +57,6 @@ struct PopoverView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .keyboardShortcut(.space, modifiers: [])
             .accessibilityLabel(primaryAccessibilityLabel)
 
             Button(action: engine.skip) {
@@ -93,13 +92,11 @@ struct PopoverView: View {
                 openSettings()
                 dismiss()
             }
-            .keyboardShortcut(",", modifiers: .command)
             Spacer()
             Button("Quit Pinfocus") {
                 dismiss()
                 NSApp.terminate(nil)
             }
-            .keyboardShortcut("q", modifiers: .command)
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)

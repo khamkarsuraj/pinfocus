@@ -12,8 +12,7 @@ struct StatusMenuTests {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let menu = StatusMenu(engine: engine).makeMenu()
         #expect(titles(menu) == ["Start focus", "Skip", "-", "Settings…", "Quit Pinfocus"])
-        #expect(menu.items.first { $0.title == "Settings…" }?.keyEquivalent == ",")
-        #expect(menu.items.first { $0.title == "Quit Pinfocus" }?.keyEquivalent == "q")
+        #expect(menu.items.allSatisfy { $0.keyEquivalent.isEmpty })
     }
 
     @Test func firstItemReflectsTheTimerState() {

@@ -19,8 +19,8 @@ final class StatusMenu: NSObject {
         menu.addItem(item(Self.toggleTitle(phase: engine.phase, state: engine.state), #selector(toggleTimer)))
         menu.addItem(item("Skip", #selector(skip)))
         menu.addItem(.separator())
-        menu.addItem(item("Settings…", #selector(showSettings), key: ","))
-        menu.addItem(item("Quit Pinfocus", #selector(quit), key: "q"))
+        menu.addItem(item("Settings…", #selector(showSettings)))
+        menu.addItem(item("Quit Pinfocus", #selector(quit)))
         return menu
     }
 
@@ -33,8 +33,9 @@ final class StatusMenu: NSObject {
         }
     }
 
-    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+    // No key equivalents anywhere in the app: every action is a click.
+    private func item(_ title: String, _ action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
         return item
     }
