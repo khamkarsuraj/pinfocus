@@ -13,7 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private(set) var onboarding: OnboardingController!
     let soundPlayer: SoundPlayer
     let launchAtLogin: LaunchAtLoginController
-    /// What a click on the Dock icon opens. Replaced in tests.
+    /// What a click on the Dock icon brings forward, or opens when nothing is up. Replaced in tests, which
+    /// share the host app's windows with every other suite.
+    var frontWindow: @MainActor () -> NSWindow? = ActivationHelper.frontWindow
     var openSettings: @MainActor () -> Void = PinMenu.showSettingsWindow
     private var cancellables = Set<AnyCancellable>()
     private var pinsStarted = false
@@ -91,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     /// is up, Settings or onboarding, and otherwise opens Settings, the app's only full window. The pins
     /// count as visible windows to AppKit, so `flag` says nothing useful and is ignored.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if let window = ActivationHelper.frontWindow() {
+        if let window = frontWindow() {
             window.makeKeyAndOrderFront(nil)
         } else {
             openSettings()
