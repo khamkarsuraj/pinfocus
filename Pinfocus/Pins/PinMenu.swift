@@ -83,18 +83,37 @@ final class PinMenu: NSObject {
 
     /// The one intentional activation: the Settings scene is a normal window and needs the app in front.
     /// `ActivationHelper` remembers the app the user came from and returns to it when Settings closes.
+    ///
+    /// SwiftUI can take a turn or two to put the window up, and the popover closing meanwhile used to hand
+    /// activation back before it did, leaving Settings behind the user's app or not opened at all. So the
+    /// helper is told to wait for the window, and a moment later the window is brought forward, or asked
+    /// for once more if it is still missing.
     static func showSettingsWindow() {
         ActivationHelper.shared.activate()
-        // The app menu's "Settings…" item is what SwiftUI wires to its `Settings` scene; performing it is
-        // the one route that works on every macOS version. Sending the selector directly is the fallback.
+        ActivationHelper.shared.expectWindow()
+        performSettingsAction()
+        DispatchQueue.main.asyncAfter(deadline: .now() + settingsRetryDelay) {
+            if let window = ActivationHelper.frontWindow() {
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                performSettingsAction()
+            }
+        }
+    }
+
+    /// How long the Settings window gets to appear before `showSettingsWindow` asks again.
+    static let settingsRetryDelay: TimeInterval = 0.25
+
+    /// Performs the app menu's "Settings…" item, which SwiftUI wires to its `Settings` scene: the one route
+    /// that works on every macOS version. Sending the selector directly is the fallback. False when neither
+    /// found a taker.
+    @discardableResult
+    static func performSettingsAction() -> Bool {
         if let item = settingsMenuItem(in: NSApp.mainMenu), let menu = item.menu {
             menu.performActionForItem(at: menu.index(of: item))
-            return
+            return true
         }
-        for name in Self.settingsSelectorNames
-        where NSApp.sendAction(Selector(name), to: nil, from: nil) {
-            return
-        }
+        return settingsSelectorNames.contains { NSApp.sendAction(Selector($0), to: nil, from: nil) }
     }
 
     /// `showSettingsWindow:` on macOS 14 and later, `showPreferencesWindow:` on macOS 13.

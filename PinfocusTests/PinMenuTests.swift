@@ -68,6 +68,21 @@ struct PinMenuTests {
         #expect(settings.pinsVisible == false)
     }
 
+    /// Runs in the app host, so the real app menu is there: the action must find a taker and the window
+    /// must come up, now or within a turn or two.
+    @Test func settingsActionFindsATakerAndPutsTheWindowUp() async throws {
+        #expect(PinMenu.performSettingsAction())
+        let immediately = ActivationHelper.frontWindow() != nil
+        let deadline = Date().addingTimeInterval(2)
+        while ActivationHelper.frontWindow() == nil, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let window = try #require(ActivationHelper.frontWindow())
+        print("Settings window up immediately: \(immediately); title: \(window.title)")
+        window.close()
+        #expect(PinMenu.settingsRetryDelay > 0)
+    }
+
     @Test func opacityTitlesAreWholePercentages() {
         #expect(PinMenu.opacityTitle(0.4) == "40 %")
         #expect(PinMenu.opacityTitle(1.0) == "100 %")
