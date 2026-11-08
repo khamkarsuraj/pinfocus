@@ -57,9 +57,9 @@ pomodoro,focus,timer,productivity,menu bar,floating,study,work,break,tomato,conc
 
 Initial release.
 
-**Support URL**: https://github.com/khamkarsuraj/pinfocus/issues (switch to https://pinfocus.app when the domain is live, #1)
-**Marketing URL**: https://khamkarsuraj.github.io/pinfocus/ (then https://pinfocus.app)
-**Privacy Policy URL**: https://khamkarsuraj.github.io/pinfocus/privacy/ (then https://pinfocus.app/privacy)
+**Support URL**: https://github.com/khamkarsuraj/pinfocus/issues
+**Marketing URL**: https://khamkarsuraj.github.io/pinfocus/
+**Privacy Policy URL**: https://khamkarsuraj.github.io/pinfocus/privacy/
 
 ## Screenshots
 
