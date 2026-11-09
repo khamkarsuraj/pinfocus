@@ -20,6 +20,18 @@ final class ActivationHelper {
         NSApp.windows.first { $0.isVisible && $0.canBecomeKey && $0.styleMask.contains(.titled) }
     }
 
+    /// Puts `window` in front of every app's windows and makes it key.
+    ///
+    /// macOS can turn the activation down. On macOS 26 WindowServer rejects it as an "expired request"
+    /// once the app has been activated some other way since launch (a Dock click, or the Dock icon
+    /// setting changing), because AppKit keeps sending its launch-time timestamp. A plain
+    /// `makeKeyAndOrderFront` from an inactive app puts the window behind the active app's windows, so the
+    /// window is also ordered front regardless; the first click in it then activates the app.
+    static func bringForward(_ window: NSWindow) {
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+
     /// Brings the app forward, remembering who was in front.
     func activate() {
         if !NSApp.isActive, let frontmost = NSWorkspace.shared.frontmostApplication,
