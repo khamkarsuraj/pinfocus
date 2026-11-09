@@ -108,6 +108,46 @@ struct MenuBarControllerTests {
         #expect(controller.lastContent?.style == .focus)
     }
 
+    @Test func clicksOnTheMenuBarCloseThePopoverAndClicksOnTheChipDoNot() throws {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        defer { controller.stop() }
+
+        // The menu bar belongs to no window of ours, like another app's menu bar item.
+        let onMenuBar = try #require(mouseDown(windowNumber: 0))
+        #expect(controller.clickIsOutsidePopover(onMenuBar))
+
+        // The chip toggles the popover through its own action, so the monitor leaves it alone.
+        let chipWindow = try #require(controller.statusItem?.button?.window)
+        let onChip = try #require(mouseDown(windowNumber: chipWindow.windowNumber))
+        #expect(onChip.window === chipWindow)
+        #expect(!controller.clickIsOutsidePopover(onChip))
+    }
+
+    @Test func outsideClickMonitorsOnlyLiveWhileThePopoverIsShown() {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        #expect(controller.outsideClickMonitors.isEmpty)
+        controller.stop()
+        #expect(controller.outsideClickMonitors.isEmpty)
+    }
+
+    private func mouseDown(windowNumber: Int) -> NSEvent? {
+        NSEvent.mouseEvent(
+            with: .leftMouseDown,
+            location: .zero,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        )
+    }
+
     @Test func stopRemovesTheStatusItem() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let controller = MenuBarController(engine: engine, settings: makeSettings())
