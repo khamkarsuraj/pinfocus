@@ -61,9 +61,8 @@ struct AppStoreScreenshotTests {
                 .padding(.top, 150)
             })),
             ("4-settings-sounds", AnyView(Screenshot(caption: "Three gentle sounds.", wallpaper: .warm) {
-                WindowFrame(title: "Sounds", tabs: SettingsTab.allCases.map(\.rawValue.capitalized)) {
+                SettingsWindowFrame(selected: .sounds) {
                     SoundsSettingsView()
-                        .frame(width: 480)
                         .environmentObject(settings)
                         .environmentObject(engine)
                         .environmentObject(player)
@@ -262,22 +261,16 @@ private struct DisplayFrame<Content: View>: View {
     }
 }
 
-/// A titled macOS window around a view: traffic lights, title, an optional Settings-style tab strip
-/// (the last tab selected), window background and shadow.
+/// A titled macOS window around a view: traffic lights, an optional centred title, window background and
+/// shadow.
 private struct WindowFrame<Content: View>: View {
     let title: String?
-    var tabs: [String] = []
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                HStack(spacing: 8) {
-                    Circle().fill(Color(red: 1, green: 0.37, blue: 0.34))
-                    Circle().fill(Color(red: 1, green: 0.74, blue: 0.18))
-                    Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.25))
-                }
-                .frame(height: 12)
+                TrafficLights()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 14)
                 if let title {
@@ -286,20 +279,6 @@ private struct WindowFrame<Content: View>: View {
             }
             .frame(height: 38)
             .background(Color(nsColor: .windowBackgroundColor))
-            if !tabs.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(tabs, id: \.self) { tab in
-                        Text(tab)
-                            .font(.system(size: 12, weight: .medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(tab == tabs.last ? Color.primary.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 6))
-                    }
-                }
-                .padding(.bottom, 10)
-                .frame(maxWidth: .infinity)
-                .background(Color(nsColor: .windowBackgroundColor))
-            }
             Divider()
             content()
                 .background(Color(nsColor: .windowBackgroundColor))
@@ -308,5 +287,97 @@ private struct WindowFrame<Content: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
         .padding(.top, 150)
+    }
+}
+
+/// The close, minimise and zoom buttons.
+private struct TrafficLights: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(Color(red: 1, green: 0.37, blue: 0.34))
+            Circle().fill(Color(red: 1, green: 0.74, blue: 0.18))
+            Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.25))
+        }
+        .frame(height: 12)
+    }
+}
+
+/// The Settings window as macOS 26 draws it: the floating sidebar with the traffic lights on it, the
+/// toolbar's back and forward arrows and the pane title, and the pane below. The sidebar rows are the real
+/// ones (`SettingsSection.sidebar`, `SettingsIcon`); the glass is drawn as a light panel, since materials
+/// do not render offscreen.
+private struct SettingsWindowFrame<Content: View>: View {
+    let selected: SettingsTab
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+                .frame(width: SettingsView.sidebarWidth)
+                .frame(maxHeight: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.75))
+                        .shadow(color: .black.opacity(0.12), radius: 6, y: 1)
+                )
+                .padding(8)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 14) {
+                    HStack(spacing: 18) {
+                        Image(systemName: "chevron.left")
+                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .frame(height: 32)
+                    .background(Capsule().fill(Color(nsColor: .controlBackgroundColor)))
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.08)))
+                    Text(selected.title).font(.system(size: 15, weight: .semibold))
+                }
+                .frame(height: 52)
+                .padding(.leading, 8)
+                content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(width: SettingsView.size.width, height: SettingsView.size.height)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
+        .padding(.top, 150)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            TrafficLights()
+                .padding(.leading, 10)
+                .frame(height: 38)
+            ForEach(SettingsSection.sidebar) { section in
+                if let title = section.title {
+                    Text(title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 12)
+                        .padding(.bottom, 2)
+                }
+                ForEach(section.tabs, id: \.self) { tab in
+                    HStack(spacing: 8) {
+                        SettingsIcon(tab: tab)
+                        Text(tab.title).font(.system(size: 13))
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                    .background(
+                        tab == selected ? Color.primary.opacity(0.1) : .clear,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 4)
     }
 }

@@ -1,30 +1,114 @@
 import SwiftUI
 
-/// The Settings window (Screens › Settings, #22): General, Timer, Pins, Appearance and Sounds. There is
-/// no Shortcuts tab, since the app has no shortcuts. Every control is bound to `SettingsStore` and applies
-/// live; there is no Save button. The last tab opened is remembered.
+/// The Settings window (Screens › Settings, #22, #73), laid out like System Settings: a sidebar of panes
+/// (General; Timer and Sounds; Pins and Appearance) beside the selected one, whose title sits in the
+/// toolbar with back and forward arrows. On macOS 26 the sidebar floats as Liquid Glass and the arrows use
+/// the glass style; earlier versions draw the same layout on the sidebar material. There is no Shortcuts
+/// pane, since the app has no shortcuts. Every control is bound to `SettingsStore` and applies live; there
+/// is no Save button. The last pane opened is remembered.
 struct SettingsView: View {
+    /// The size below the toolbar, as in the screens. Taller panes scroll.
+    static let size = CGSize(width: 700, height: 500)
+    static let sidebarWidth: CGFloat = 200
+
     @EnvironmentObject private var settings: SettingsStore
+    @State private var history = SettingsHistory()
 
     var body: some View {
-        TabView(selection: $settings.lastSettingsTab) {
-            GeneralSettingsView()
-                .tabItem { Label("General", systemImage: "gearshape") }
-                .tag(SettingsTab.general)
-            TimerSettingsView()
-                .tabItem { Label("Timer", systemImage: "timer") }
-                .tag(SettingsTab.timer)
-            PinsSettingsView()
-                .tabItem { Label("Pins", systemImage: "pin") }
-                .tag(SettingsTab.pins)
-            AppearanceSettingsView()
-                .tabItem { Label("Appearance", systemImage: "paintpalette") }
-                .tag(SettingsTab.appearance)
-            SoundsSettingsView()
-                .tabItem { Label("Sounds", systemImage: "speaker.wave.2") }
-                .tag(SettingsTab.sounds)
+        // The sidebar is the window's only navigation, so it never collapses.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            SettingsSidebar(selection: selection)
+                .navigationSplitViewColumnWidth(Self.sidebarWidth)
+                .withoutSidebarToggle()
+        } detail: {
+            SettingsPane(tab: settings.lastSettingsTab)
+                .navigationTitle(settings.lastSettingsTab.title)
+                .toolbar {
+                    ToolbarItemGroup(placement: .navigation) {
+                        Button(action: goBack) {
+                            Label("Back", systemImage: "chevron.left")
+                        }
+                        .disabled(!history.canGoBack)
+                        .help("Back")
+                        Button(action: goForward) {
+                            Label("Forward", systemImage: "chevron.right")
+                        }
+                        .disabled(!history.canGoForward)
+                        .help("Forward")
+                    }
+                }
         }
-        .frame(width: 480)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(UnifiedToolbar())
+    }
+
+    /// The sidebar shows the stored pane; choosing another records the move for the back arrow.
+    private var selection: Binding<SettingsTab?> {
+        Binding(
+            get: { settings.lastSettingsTab },
+            set: { tab in
+                guard let tab else { return }
+                history.visit(tab, from: settings.lastSettingsTab)
+                settings.lastSettingsTab = tab
+            }
+        )
+    }
+
+    private func goBack() {
+        if let tab = history.goBack(from: settings.lastSettingsTab) {
+            settings.lastSettingsTab = tab
+        }
+    }
+
+    private func goForward() {
+        if let tab = history.goForward(from: settings.lastSettingsTab) {
+            settings.lastSettingsTab = tab
+        }
+    }
+}
+
+/// The pane a sidebar row opens.
+struct SettingsPane: View {
+    let tab: SettingsTab
+
+    var body: some View {
+        switch tab {
+        case .general: GeneralSettingsView()
+        case .timer: TimerSettingsView()
+        case .pins: PinsSettingsView()
+        case .appearance: AppearanceSettingsView()
+        case .sounds: SoundsSettingsView()
+        }
+    }
+}
+
+/// Gives the window System Settings' single toolbar row, the arrows and the pane title beside the sidebar.
+/// The Settings scene uses the preference style instead (a centred title over a second row of items) and
+/// ignores `windowToolbarStyle`, so the window is set directly once the view is in it.
+private struct UnifiedToolbar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        WindowObserver()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class WindowObserver: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.toolbarStyle = .unified
+        }
+    }
+}
+
+private extension View {
+    /// Removes the toolbar's sidebar button, applied to the sidebar column as SwiftUI requires (macOS 14 and
+    /// later; on 13 it stays and does nothing, since the sidebar's visibility is fixed).
+    @ViewBuilder func withoutSidebarToggle() -> some View {
+        if #available(macOS 14.0, *) {
+            toolbar(removing: .sidebarToggle)
+        } else {
+            self
+        }
     }
 }
 
