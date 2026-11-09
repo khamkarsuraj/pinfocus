@@ -48,7 +48,7 @@ final class ActivationPolicyController {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard !NSApp.isActive else { return }
                 NSApp.activate(ignoringOtherApps: true)
-                NSApp.windows.first { $0.isVisible && $0.canBecomeKey && !($0 is PinPanel) }?.makeKeyAndOrderFront(nil)
+                ActivationHelper.frontWindow()?.makeKeyAndOrderFront(nil)
             }
         }
     }
