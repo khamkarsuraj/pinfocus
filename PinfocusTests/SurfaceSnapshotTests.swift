@@ -74,23 +74,17 @@ struct SurfaceSnapshotTests {
             flow.goForward()
         }
 
-        // Every Settings tab.
-        let tabs: [(String, AnyView)] = [
-            ("general", AnyView(GeneralSettingsView())),
-            ("timer", AnyView(TimerSettingsView())),
-            ("pins", AnyView(PinsSettingsView())),
-            ("appearance", AnyView(AppearanceSettingsView())),
-            ("sounds", AnyView(SoundsSettingsView())),
-        ]
-        for (name, tab) in tabs {
-            let view = tab
-                .frame(width: 480)
+        // Every Settings pane at the width it gets beside the sidebar. The sidebar itself is a glass list
+        // that does not draw offscreen; `AppStoreScreenshotTests` shows its rows.
+        for tab in SettingsTab.allCases {
+            let view = SettingsPane(tab: tab)
+                .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
                 .environmentObject(settings)
                 .environmentObject(engine)
                 .environmentObject(player)
                 .environmentObject(launchAtLogin)
                 .environmentObject(onboarding)
-            try snap("settings-\(name)", view)
+            try snap("settings-\(tab.rawValue)", view)
         }
 
         #expect(count == 2 * (6 + 2 + 5 + 5))

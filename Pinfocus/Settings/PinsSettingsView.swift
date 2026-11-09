@@ -50,11 +50,6 @@ struct PinsSettingsView: View {
                 }
             } header: {
                 Text("Displays")
-            } footer: {
-                Text(
-                    "Pins never take keyboard focus or deactivate your app. When a display is unplugged, " +
-                        "its pin goes away and comes back where you left it when it reconnects."
-                )
             }
         }
         .formStyle(.grouped)
