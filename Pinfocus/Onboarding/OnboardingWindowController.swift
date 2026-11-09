@@ -73,7 +73,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         ActivationHelper.shared.activate()
         window?.center()
         showWindow(nil)
-        window?.makeKeyAndOrderFront(nil)
+        window.map(ActivationHelper.bringForward)
     }
 
     nonisolated func windowWillClose(_ notification: Notification) {

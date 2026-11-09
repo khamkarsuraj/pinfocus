@@ -39,16 +39,17 @@ final class ActivationPolicyController {
         guard NSApp.activationPolicy() != policy else { return }
         let wasActive = NSApp.isActive
         NSApp.setActivationPolicy(policy)
-        // Changing the policy deactivates the app a moment later, and AppKit only rebuilds the main menu
-        // on the next activation. The Settings window is in front when this changes, so bring it back
-        // to key once that deactivation has gone through.
+        // Changing the policy deactivates the app a moment later (macOS picks another app to be in front),
+        // and AppKit only rebuilds the main menu on the next activation. The Settings window is in front
+        // when this changes, so bring it back once that deactivation has gone through. macOS may refuse
+        // the activation; the window still goes back above the other apps (`ActivationHelper.bringForward`).
         guard wasActive else { return }
         // The deactivation lands a little after the call; the first retry usually comes too early.
         for delay in [0.1, 0.5] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard !NSApp.isActive else { return }
                 NSApp.activate(ignoringOtherApps: true)
-                ActivationHelper.frontWindow()?.makeKeyAndOrderFront(nil)
+                ActivationHelper.frontWindow().map(ActivationHelper.bringForward)
             }
         }
     }

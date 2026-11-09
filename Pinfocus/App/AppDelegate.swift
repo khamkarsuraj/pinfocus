@@ -94,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     /// count as visible windows to AppKit, so `flag` says nothing useful and is ignored.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if let window = frontWindow() {
-            window.makeKeyAndOrderFront(nil)
+            ActivationHelper.bringForward(window)
         } else {
             openSettings()
         }

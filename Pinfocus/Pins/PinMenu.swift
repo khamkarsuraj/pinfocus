@@ -86,19 +86,26 @@ final class PinMenu: NSObject {
     ///
     /// SwiftUI can take a turn or two to put the window up, and the popover closing meanwhile used to hand
     /// activation back before it did, leaving Settings behind the user's app or not opened at all. So the
-    /// helper is told to wait for the window, and a moment later the window is brought forward, or asked
-    /// for once more if it is still missing.
+    /// helper is told to wait for the window, which is brought above every other app's windows as soon as
+    /// it is there (macOS may refuse the activation, see `ActivationHelper.bringForward`), and asked for
+    /// once more if it is still missing a moment later.
     static func showSettingsWindow() {
         ActivationHelper.shared.activate()
         ActivationHelper.shared.expectWindow()
         performSettingsAction()
+        DispatchQueue.main.async(execute: bringSettingsForward)
         DispatchQueue.main.asyncAfter(deadline: .now() + settingsRetryDelay) {
-            if let window = ActivationHelper.frontWindow() {
-                window.makeKeyAndOrderFront(nil)
-            } else {
+            if ActivationHelper.frontWindow() == nil {
                 performSettingsAction()
+                DispatchQueue.main.async(execute: bringSettingsForward)
+            } else {
+                bringSettingsForward()
             }
         }
+    }
+
+    private static func bringSettingsForward() {
+        ActivationHelper.frontWindow().map(ActivationHelper.bringForward)
     }
 
     /// How long the Settings window gets to appear before `showSettingsWindow` asks again.
