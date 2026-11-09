@@ -11,6 +11,10 @@ import SwiftUI
 ///
 /// Left click toggles the popover; right click or Control-click shows `StatusMenu` as a fallback. The chip
 /// is re-rendered from `ChipImage` whenever the engine publishes, and skipped when nothing visible changed.
+///
+/// The popover closes on any click outside it, as Apple's own menu bar extras do: a transient popover
+/// handles clicks inside this app, and `outsideClickMonitors` cover clicks on other apps' menu bar items,
+/// which never reach this process.
 @MainActor
 final class MenuBarController: NSObject, NSPopoverDelegate {
     private let engine: TimerEngine
@@ -22,6 +26,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private(set) var popover: NSPopover?
     private(set) var lastContent: ChipContent?
     private(set) var highlightPanel: ChipHighlightPanel?
+    private(set) var outsideClickMonitors: [Any] = []
     private var cancellables = Set<AnyCancellable>()
 
     init(engine: TimerEngine, settings: SettingsStore) {
@@ -62,6 +67,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         cancellables.removeAll()
         popover?.performClose(nil)
         popover = nil
+        removeOutsideClickMonitors()
         endHighlight()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
@@ -153,6 +159,45 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         ActivationHelper.shared.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        installOutsideClickMonitors()
+    }
+
+    // MARK: - Outside clicks
+
+    private static let mouseDownMask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+
+    /// Watches for a mouse-down anywhere else while the popover is shown. The global monitor sees clicks
+    /// sent to other apps, including the system's and other apps' menu bar items; the local one sees the
+    /// menu bar while this app is active. Neither needs a permission for mouse events.
+    private func installOutsideClickMonitors() {
+        removeOutsideClickMonitors()
+        let global = NSEvent.addGlobalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] _ in
+            Task { @MainActor in self?.closePopoverForOutsideClick() }
+        }
+        let local = NSEvent.addLocalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] event in
+            if let self, clickIsOutsidePopover(event) {
+                Task { @MainActor in self.closePopoverForOutsideClick() }
+            }
+            return event
+        }
+        outsideClickMonitors = [global, local].compactMap { $0 }
+    }
+
+    private func removeOutsideClickMonitors() {
+        outsideClickMonitors.forEach(NSEvent.removeMonitor)
+        outsideClickMonitors.removeAll()
+    }
+
+    /// A click in the popover is for the popover, and a click on the chip toggles it through the button
+    /// action, so both are left alone. Anything else, including the menu bar (no window), closes it.
+    func clickIsOutsidePopover(_ event: NSEvent) -> Bool {
+        guard let window = event.window else { return true }
+        return window !== popover?.contentViewController?.view.window && window !== statusItem?.button?.window
+    }
+
+    private func closePopoverForOutsideClick() {
+        guard let popover, popover.isShown else { return }
+        popover.performClose(nil)
     }
 
     private func makePopover() -> NSPopover {
@@ -170,6 +215,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
+            removeOutsideClickMonitors()
             ActivationHelper.shared.yieldIfIdle()
         }
     }
