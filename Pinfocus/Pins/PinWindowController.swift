@@ -33,12 +33,14 @@ struct PinDisplay: Equatable, Sendable {
 /// Every pin mirrors the same `TimerEngine`. The panel set is reconciled against the display list on
 /// every screen-parameter change (connect, disconnect, lid close, sleep/wake, main display swap,
 /// resolution change) and whenever the relevant settings change: a display that disappears loses its
-/// panel, a display that appears gets one at its saved position, and in main-display-only mode the pin
-/// follows whichever display carries the menu bar. A pin can be dragged anywhere on its own display; on
-/// mouse-up it is clamped inside that display's `visibleFrame` and its position is saved as a fraction of
-/// that frame (see `PinPlacement`). Right-click or Control-click opens `PinMenu`; "Hide pins" there
-/// flips `pinsVisible`, which this controller follows like every other setting. Menu-bar-only mode (FR-20)
-/// hides the pins the same way without touching `pinsVisible`, so turning it off restores them.
+/// panel, and a display that appears gets one at its saved position. With "Show on all displays" off
+/// there is a single pin, on the display it was last dropped on (`SettingsStore.singlePinDisplay`, #79);
+/// until it is moved, and while that display is disconnected, it is on whichever display carries the
+/// menu bar. With all displays on, each pin stays on its own display. On mouse-up a pin is clamped inside
+/// its display's `visibleFrame` and its position is saved as a fraction of that frame (see
+/// `PinPlacement`). Right-click or Control-click opens `PinMenu`; "Hide pins" there flips `pinsVisible`,
+/// which this controller follows like every other setting. Menu-bar-only mode (FR-20) hides the pins the
+/// same way without touching `pinsVisible`, so turning it off restores them.
 @MainActor
 final class PinWindowController {
     /// Inset of the default position from the right edge and from the menu bar (design principle 1).
@@ -129,7 +131,15 @@ final class PinWindowController {
     private func targetDisplays(visible: Bool, allDisplays: Bool) -> [PinDisplay] {
         guard visible else { return [] }
         let connected = displays()
-        return allDisplays ? connected : Array(connected.prefix(1))
+        if allDisplays { return connected }
+        let chosen = connected.first { $0.id == settings.singlePinDisplay }
+        return (chosen ?? connected.first).map { [$0] } ?? []
+    }
+
+    /// The display a panel currently belongs to. The single pin changes display when it is dragged, so
+    /// the drag callback looks this up instead of capturing the display it was made for.
+    private func displayID(of panel: PinPanel) -> DisplayID? {
+        panels.first { $0.value === panel }?.key
     }
 
     private func makePanel(for display: PinDisplay, size: PinSize) -> PinPanel {
@@ -138,8 +148,8 @@ final class PinWindowController {
         panel.setFrameOrigin(origin(for: display, size: size.dimensions))
         panel.alphaValue = settings.pinOpacity
         panel.onDragEnd = { [weak self, weak panel] in
-            guard let self, let panel else { return }
-            dragDidEnd(panel, id: display.id)
+            guard let self, let panel, let id = displayID(of: panel) else { return }
+            dragDidEnd(panel, id: id)
         }
         panel.onContextClick = { [weak self, weak panel] event in
             guard let self, let view = panel?.contentView else { return }
@@ -157,15 +167,29 @@ final class PinWindowController {
 
     // MARK: - Positions
 
-    /// Keeps the whole pin on its own display and remembers where it landed (FR-8).
+    /// Keeps the whole pin on one display and remembers where it landed (FR-8).
+    ///
+    /// With all displays on, `id` is the pin's own display and the pin stays on it. With all displays off,
+    /// the single pin moves to the display it was dropped on (#79): that display is remembered in
+    /// `singlePinDisplay`, and dropping it back on the main display clears the choice.
     func dragDidEnd(_ panel: PinPanel, id: DisplayID) {
-        guard let display = displays().first(where: { $0.id == id }) else { return }
+        let connected = displays()
+        guard var display = connected.first(where: { $0.id == id }) else { return }
+        if !settings.showOnAllDisplays,
+           let landed = PinPlacement.landingIndex(of: panel.frame, in: connected.map(\.frame)) {
+            display = connected[landed]
+        }
         let size = panel.frame.size
         let origin = PinPlacement.clamped(panel.frame.origin, size: size, in: display.visibleFrame)
         if origin != panel.frame.origin {
             panel.setFrame(NSRect(origin: origin, size: size), display: true, animate: true)
         }
-        settings.pinPositions[id] = PinPlacement.fraction(of: origin, size: size, in: display.visibleFrame)
+        settings.pinPositions[display.id] = PinPlacement.fraction(of: origin, size: size, in: display.visibleFrame)
+        if display.id != id, panels[display.id] == nil {
+            panels[id] = nil
+            panels[display.id] = panel
+            settings.singlePinDisplay = display.id == connected.first?.id ? nil : display.id
+        }
     }
 
     /// The saved position for the display, resolved against its current `visibleFrame`, else the default corner.

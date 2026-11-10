@@ -4,9 +4,9 @@ import Testing
 @testable import Pinfocus
 
 /// Mutable display list standing in for `NSScreen.screens`. Tests change it, then post the
-/// screen-parameters notification the way AppKit would.
+/// screen-parameters notification the way AppKit would. Shared with `SinglePinDisplayTests`.
 @MainActor
-private final class DisplayList {
+final class DisplayList {
     var displays: [PinDisplay]
 
     init(_ displays: [PinDisplay]) {

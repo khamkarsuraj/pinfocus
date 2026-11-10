@@ -50,6 +50,29 @@ struct PinPlacementTests {
         #expect(PinPlacement.clamped(inside, size: size, in: laptop) == inside)
     }
 
+    @Test func aDroppedPinLandsOnTheDisplayUnderItsCentre() {
+        let frames = [laptop, external]
+        let onExternal = CGRect(origin: CGPoint(x: external.minX + 100, y: external.minY + 100), size: size)
+        #expect(PinPlacement.landingIndex(of: onExternal, in: frames) == 1)
+
+        // Straddling the seam: the centre decides.
+        let mostlyOnLaptop = CGRect(origin: CGPoint(x: laptop.maxX - 200, y: 300), size: size)
+        #expect(PinPlacement.landingIndex(of: mostlyOnLaptop, in: frames) == 0)
+        let mostlyOnExternal = CGRect(origin: CGPoint(x: laptop.maxX - 40, y: 300), size: size)
+        #expect(PinPlacement.landingIndex(of: mostlyOnExternal, in: frames) == 1)
+    }
+
+    @Test func aPinWhoseCentreIsOffEveryDisplayLandsOnTheOneItOverlapsMost() {
+        let frames = [laptop, external]
+        // Centre below the laptop's bottom edge, top strip still over the laptop.
+        let hanging = CGRect(origin: CGPoint(x: 300, y: laptop.minY - 60), size: size)
+        #expect(PinPlacement.landingIndex(of: hanging, in: frames) == 0)
+
+        let nowhere = CGRect(origin: CGPoint(x: -5000, y: -5000), size: size)
+        #expect(PinPlacement.landingIndex(of: nowhere, in: frames) == nil)
+        #expect(PinPlacement.landingIndex(of: hanging, in: []) == nil)
+    }
+
     @Test func pinLargerThanTheDisplayAnchorsAtTheOrigin() {
         let tiny = CGRect(x: 0, y: 0, width: 100, height: 50)
         #expect(PinPlacement.clamped(CGPoint(x: 30, y: 30), size: size, in: tiny) == tiny.origin)

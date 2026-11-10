@@ -19,8 +19,8 @@ Open `Pinfocus.xcodeproj` and run the `Pinfocus` scheme, or from the terminal:
 xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' build
 ```
 
-On launch the app shows a chip in the menu bar and a floating pin on every display (or the menu bar
-display only, when “All displays” is off). Click the chip for the popover; right-click it for a
+On launch the app shows a chip in the menu bar and a floating pin on every display. With “All
+displays” off there is one pin, on the menu bar display until you drag it to another one. Click the chip for the popover; right-click it for a
 minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
 main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance
 and Sounds tabs; every change applies live.
