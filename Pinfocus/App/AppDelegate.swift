@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private(set) var menuBarController: MenuBarController?
     private(set) var onboarding: OnboardingController!
     let soundPlayer: SoundPlayer
+    let pointerCountdown: PointerCountdownController
     let launchAtLogin: LaunchAtLoginController
     /// What a click on the Dock icon brings forward, or opens when nothing is up. Replaced in tests, which
     /// share the host app's windows with every other suite.
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         settings = SettingsStore()
         engine = TimerEngine(configuration: settings.timerConfiguration)
         soundPlayer = SoundPlayer(engine: engine, settings: settings)
+        pointerCountdown = PointerCountdownController(engine: engine, settings: settings)
         launchAtLogin = LaunchAtLoginController(settings: settings)
         super.init()
         onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions(
@@ -63,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
         // Sounds are preloaded here, after the chip and pins are up, so they never delay the first paint.
         soundPlayer.start()
+        pointerCountdown.start()
         launchAtLogin.start()
 
         // A new system accent (System Settings › Appearance) re-tints the pins and the popover live.

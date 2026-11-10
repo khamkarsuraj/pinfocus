@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Settings › Sounds (Screens › Settings — Sounds; FR-21 to FR-23, #43). The two pickers and their Preview
-/// buttons, the app's own volume, Mute and the last-10-seconds tick. Do Not Disturb is 1.1 (FR-24): shown,
-/// not yet live.
+/// buttons, the app's own volume, Mute and the end-of-phase tick, with the pointer countdown (#75) beside the
+/// tick since both warn that a phase is running out. Each is a three-way Off | 5 sec | 10 sec control (the
+/// last 5 or 10 seconds of a phase). Do Not Disturb is 1.1 (FR-24): shown, not yet live.
 struct SoundsSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var player: SoundPlayer
@@ -29,10 +30,16 @@ struct SoundsSettingsView: View {
                 }
             }
             Section {
-                Toggle(isOn: $settings.tickLast10Seconds) {
-                    Text("Gentle tick in the last 10 seconds")
-                    Text("A soft tick once a second as a phase runs out, at the volume above.")
-                }
+                countdownRow(
+                    "Gentle tick as a phase ends",
+                    "A soft tick each second, at the volume above.",
+                    selection: $settings.tickChoice
+                )
+                countdownRow(
+                    "Countdown beside the pointer",
+                    "Before a break starts or ends, on any screen.",
+                    selection: $settings.pointerCountdownChoice
+                )
             }
             Section {
                 Toggle(isOn: $settings.respectDoNotDisturb) {
@@ -45,6 +52,22 @@ struct SoundsSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// A title and subtitle with Off | 5 sec | 10 sec on the right.
+    private func countdownRow(_ title: String, _ subtitle: String, selection: Binding<CountdownChoice>) -> some View {
+        Picker(selection: selection) {
+            ForEach(CountdownChoice.allCases, id: \.self) { choice in
+                Text(choice.shortName)
+                    .accessibilityLabel(choice.spokenName)
+                    .tag(choice)
+            }
+        } label: {
+            Text(title)
+            Text(subtitle)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
     }
 
     private func soundRow(_ title: String, selection: Binding<SoundChoice>, previewLabel: String) -> some View {

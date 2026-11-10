@@ -178,19 +178,22 @@ private struct PinControlButton: View {
 
 /// The pin's surface. Liquid Glass (22 pt) on macOS 26, `.hudWindow` behind-window material (16 pt)
 /// on macOS 13–15, a solid system background when Reduce Transparency is on, and a 1.5 pt border
-/// when Increase Contrast is on.
-private struct PinSurface: ViewModifier {
+/// when Increase Contrast is on. The pointer countdown (#75) wears the same surface as a capsule.
+struct PinSurface: ViewModifier {
     var forceSolid = false
+    /// Replaces the pin's corner radius; half the height makes a capsule.
+    var cornerRadius: CGFloat?
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
-    private var cornerRadius: CGFloat {
-        if #available(macOS 26, *) { 22 } else { 16 }
+    private var radius: CGFloat {
+        if let cornerRadius { return cornerRadius }
+        if #available(macOS 26, *) { return 22 } else { return 16 }
     }
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         surface(content, in: shape)
             .overlay {
                 if contrast == .increased {

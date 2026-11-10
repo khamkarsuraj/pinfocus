@@ -152,7 +152,7 @@ struct SoundPlayerTests {
 
     @Test func tickPlaysExactlyTenTimesAtTheEndOfAPhaseWhenEnabled() {
         let harness = Harness { settings in
-            settings.tickLast10Seconds = true
+            settings.tickEnabled = true
             settings.volume = 0.4
         }
         harness.engine.start()
@@ -170,6 +170,27 @@ struct SoundPlayerTests {
         #expect(harness.output.plays.count == 11)
     }
 
+    @Test func tickCanCoverJustTheLastFiveSeconds() {
+        let harness = Harness { settings in
+            settings.tickEnabled = true
+            settings.tickSeconds = .five
+        }
+        harness.engine.start()
+        for _ in 0..<(25 * 60) {
+            harness.clock.advance(by: 1)
+            harness.ticks.tick()
+        }
+        #expect(harness.output.plays.map(\.sound) == [.tick, .tick, .tick, .tick, .tick, .bell])
+
+        // Switched to ten during a break, the next phase ticks for ten.
+        harness.settings.tickSeconds = .ten
+        harness.engine.start()
+        harness.clock.advance(by: 5 * 60 - 10)
+        harness.ticks.tick()
+        #expect(harness.output.plays.last?.sound == .tick)
+        #expect(harness.output.plays.count == 7)
+    }
+
     @Test func tickIsOffByDefaultAndSilencedByMute() {
         let quiet = Harness()
         quiet.engine.start()
@@ -178,7 +199,7 @@ struct SoundPlayerTests {
         #expect(quiet.output.plays.isEmpty)
 
         let muted = Harness { settings in
-            settings.tickLast10Seconds = true
+            settings.tickEnabled = true
             settings.muted = true
         }
         muted.engine.start()
@@ -188,7 +209,7 @@ struct SoundPlayerTests {
     }
 
     @Test func tickStopsOnPauseAndPlaysNothingBeforeTheLastTenSeconds() {
-        let harness = Harness { $0.tickLast10Seconds = true }
+        let harness = Harness { $0.tickEnabled = true }
         harness.engine.start()
         harness.clock.advance(by: 25 * 60 - 11)
         harness.ticks.tick() // 11 s left: too early

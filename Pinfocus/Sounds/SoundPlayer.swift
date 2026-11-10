@@ -13,7 +13,7 @@ protocol SoundOutput: AnyObject {
 }
 
 /// Plays the chosen sound when a phase ends (FR-21 to FR-23) and, when enabled, a soft tick once a second
-/// through the last 10 seconds of a phase (#43).
+/// through the last 5 or 10 seconds of a phase (#43, #75; `SettingsStore.tickSeconds`).
 ///
 /// Subscribes to `TimerEngine.phaseDidEnd`, which the engine sends exactly once per phase that runs out
 /// (never on skip or reset, and once even when a sleep/wake catch-up tick lands long after the end), so
@@ -24,9 +24,6 @@ protocol SoundOutput: AnyObject {
 /// previews, so the Sounds tab can still audition a choice.
 @MainActor
 final class SoundPlayer: ObservableObject {
-    /// Seconds before the end of a phase during which the tick plays.
-    static let tickWindow: TimeInterval = 10
-
     private let engine: TimerEngine
     private let settings: SettingsStore
     private let output: any SoundOutput
@@ -65,7 +62,7 @@ final class SoundPlayer: ObservableObject {
     }
 
     private func didTick(remaining: TimeInterval) {
-        guard settings.tickLast10Seconds, !settings.muted, remaining <= Self.tickWindow else { return }
+        guard settings.tickEnabled, !settings.muted, remaining <= TimeInterval(settings.tickSeconds.seconds) else { return }
         output.play(.tick, volume: settings.volume)
     }
 
