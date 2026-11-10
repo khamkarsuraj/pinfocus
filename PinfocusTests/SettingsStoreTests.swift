@@ -74,6 +74,35 @@ struct SettingsStoreTests {
         #expect(SettingsStore.Keys.all.count == Set(SettingsStore.Keys.all).count)
     }
 
+    @Test func threeWayChoiceReadsAndWritesTheSwitchAndTheLength() {
+        let store = SettingsStore(userDefaults: makeDefaults())
+        #expect(store.tickChoice == .off)
+        #expect(store.pointerCountdownChoice == .five)
+
+        store.tickChoice = .five
+        #expect(store.tickEnabled)
+        #expect(store.tickSeconds == .five)
+        store.tickChoice = .off
+        #expect(!store.tickEnabled)
+        #expect(store.tickSeconds == .five) // kept for the next time it is on
+
+        store.pointerCountdownChoice = .ten
+        #expect(store.pointerCountdownEnabled)
+        #expect(store.pointerCountdownSeconds == .ten)
+        store.pointerCountdownChoice = .off
+        #expect(!store.pointerCountdownEnabled)
+        #expect(store.pointerCountdownChoice == .off)
+
+        #expect(CountdownChoice.allCases.map(\.shortName) == ["Off", "5 sec", "10 sec"])
+        #expect(CountdownChoice.allCases.map(\.spokenName) == ["Off", "5 seconds", "10 seconds"])
+    }
+
+    @Test func aTickSwitchedOnBeforeTheChoiceExistedReadsAsTenSeconds() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: SettingsStore.Keys.tickEnabled)
+        #expect(SettingsStore(userDefaults: defaults).tickChoice == .ten)
+    }
+
     @Test func roundTripsTheCountdownLengthsAndIgnoresUnknownOnes() {
         let defaults = makeDefaults()
         let store = SettingsStore(userDefaults: defaults)

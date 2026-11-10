@@ -23,17 +23,6 @@ enum SoundChoice: String, Codable, CaseIterable, Sendable {
     case none
 }
 
-/// How many seconds before the end of a phase the tick plays and the pointer countdown shows (#75).
-enum CountdownLength: Int, Codable, CaseIterable, Sendable {
-    case five = 5
-    case ten = 10
-
-    var seconds: Int { rawValue }
-
-    /// "5 seconds"
-    var displayName: String { "\(rawValue) seconds" }
-}
-
 /// The Settings window's tabs, in display order. The last one opened is remembered (#22).
 enum SettingsTab: String, Codable, CaseIterable, Sendable {
     case general
