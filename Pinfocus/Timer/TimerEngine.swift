@@ -75,6 +75,15 @@ final class TimerEngine: ObservableObject {
         configuration.duration(for: phase)
     }
 
+    /// The phase that follows the current one: a break after focus, long once the set's last round is
+    /// done, and focus after either break.
+    var nextPhase: TimerPhase {
+        switch phase {
+        case .focus: round >= configuration.roundsPerSet ? .longBreak : .shortBreak
+        case .shortBreak, .longBreak: .focus
+        }
+    }
+
     // MARK: - Controls (FR-2)
 
     /// Starts the current phase from its full duration, or resumes if paused.
@@ -176,21 +185,15 @@ final class TimerEngine: ObservableObject {
         phaseDidEnd.send(PhaseTransition(previous: previous, next: next))
     }
 
-    /// Computes the phase that follows the current one and updates `round`.
-    /// Leaving focus increments the round; after `roundsPerSet` rounds the break is long
-    /// and the counter wraps to 1.
+    /// Returns `nextPhase` and updates `round`. Leaving focus increments the round; after `roundsPerSet`
+    /// rounds the break is long and the counter wraps to 1.
     private func advancePhase() -> TimerPhase {
-        switch phase {
-        case .focus:
-            if round >= configuration.roundsPerSet {
-                round = 1
-                return .longBreak
-            } else {
-                round += 1
-                return .shortBreak
-            }
-        case .shortBreak, .longBreak:
-            return .focus
+        let next = nextPhase
+        switch next {
+        case .shortBreak: round += 1
+        case .longBreak: round = 1
+        case .focus: break
         }
+        return next
     }
 }

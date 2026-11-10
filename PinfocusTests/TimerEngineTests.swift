@@ -141,6 +141,21 @@ struct TimerEngineTests {
         #expect(rounds == [2, 2, 3, 3, 4, 4, 1, 1])
     }
 
+    @Test func nextPhaseNamesWhatEachSkipLandsOn() {
+        let engine = makeEngine()
+        for _ in 0..<8 {
+            let expected = engine.nextPhase
+            engine.skip()
+            #expect(engine.phase == expected)
+        }
+        // Focus in the set's last round is followed by the long break.
+        engine.reset()
+        for _ in 0..<6 { engine.skip() }
+        #expect(engine.phase == .focus)
+        #expect(engine.round == 4)
+        #expect(engine.nextPhase == .longBreak)
+    }
+
     @Test func skipWhileRunningKeepsRunning() {
         let engine = makeEngine()
         engine.start()

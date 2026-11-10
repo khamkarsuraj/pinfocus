@@ -68,6 +68,8 @@ final class SettingsStore: ObservableObject {
         static let muted = "sounds.muted"
         static let tickLast10Seconds = "sounds.tickLast10Seconds"
         static let respectDoNotDisturb = "sounds.respectDoNotDisturb"
+        // Pointer countdown (shown in Settings › Sounds, beside the tick)
+        static let pointerCountdown = "pointer.countdown"
         // General
         static let launchAtLogin = "general.launchAtLogin"
         static let hasCompletedOnboarding = "general.hasCompletedOnboarding"
@@ -83,6 +85,7 @@ final class SettingsStore: ObservableObject {
             pinsVisible, showOnAllDisplays, pinSize, pinOpacity, pinPositions, enabledDisplays,
             menuBarOnly, showDockIcon, accentColorMode, themeColor,
             focusEndSound, breakEndSound, volume, muted, tickLast10Seconds, respectDoNotDisturb,
+            pointerCountdown,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
             lastSettingsTab,
         ]
@@ -115,6 +118,7 @@ final class SettingsStore: ObservableObject {
         Keys.muted: false,
         Keys.tickLast10Seconds: false,
         Keys.respectDoNotDisturb: true,
+        Keys.pointerCountdown: true,
         Keys.launchAtLogin: false,
         Keys.hasCompletedOnboarding: false,
         // Screens › Onboarding: "3–5" an hour, 4 minutes a check, an 8-hour day (about 2 hours a day).
@@ -159,6 +163,10 @@ final class SettingsStore: ObservableObject {
     @Published var tickLast10Seconds: Bool { didSet { set(tickLast10Seconds, Keys.tickLast10Seconds) } }
     @Published var respectDoNotDisturb: Bool { didSet { set(respectDoNotDisturb, Keys.respectDoNotDisturb) } }
 
+    // MARK: Pointer countdown
+    /// "Break in 5" … 1 beside the pointer as a phase runs out (`PointerCountdownController`).
+    @Published var pointerCountdown: Bool { didSet { set(pointerCountdown, Keys.pointerCountdown) } }
+
     // MARK: General
     @Published var launchAtLogin: Bool { didSet { set(launchAtLogin, Keys.launchAtLogin) } }
     @Published var hasCompletedOnboarding: Bool { didSet { set(hasCompletedOnboarding, Keys.hasCompletedOnboarding) } }
@@ -200,6 +208,7 @@ final class SettingsStore: ObservableObject {
         muted = userDefaults.bool(forKey: Keys.muted)
         tickLast10Seconds = userDefaults.bool(forKey: Keys.tickLast10Seconds)
         respectDoNotDisturb = userDefaults.bool(forKey: Keys.respectDoNotDisturb)
+        pointerCountdown = userDefaults.bool(forKey: Keys.pointerCountdown)
 
         launchAtLogin = userDefaults.bool(forKey: Keys.launchAtLogin)
         hasCompletedOnboarding = userDefaults.bool(forKey: Keys.hasCompletedOnboarding)

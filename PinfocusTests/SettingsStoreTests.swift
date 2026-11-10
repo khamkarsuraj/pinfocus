@@ -40,6 +40,7 @@ struct SettingsStoreTests {
         #expect(store.muted == false)
         #expect(store.tickLast10Seconds == false)
         #expect(store.respectDoNotDisturb == true)
+        #expect(store.pointerCountdown == true)
 
         #expect(store.launchAtLogin == false)
         #expect(store.hasCompletedOnboarding == false)
@@ -99,6 +100,7 @@ struct SettingsStoreTests {
         store.muted = true
         store.tickLast10Seconds = true
         store.respectDoNotDisturb = false
+        store.pointerCountdown = false
 
         store.launchAtLogin = true
         store.hasCompletedOnboarding = true
@@ -134,6 +136,7 @@ struct SettingsStoreTests {
         #expect(reloaded.muted == true)
         #expect(reloaded.tickLast10Seconds == true)
         #expect(reloaded.respectDoNotDisturb == false)
+        #expect(reloaded.pointerCountdown == false)
 
         #expect(reloaded.launchAtLogin == true)
         #expect(reloaded.hasCompletedOnboarding == true)

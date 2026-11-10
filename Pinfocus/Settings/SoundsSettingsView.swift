@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Settings › Sounds (Screens › Settings — Sounds; FR-21 to FR-23, #43). The two pickers and their Preview
-/// buttons, the app's own volume, Mute and the last-10-seconds tick. Do Not Disturb is 1.1 (FR-24): shown,
-/// not yet live.
+/// buttons, the app's own volume, Mute and the last-10-seconds tick, with the pointer countdown (#75) beside
+/// the tick since both warn that a phase is running out. Do Not Disturb is 1.1 (FR-24): shown, not yet live.
 struct SoundsSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var player: SoundPlayer
@@ -32,6 +32,10 @@ struct SoundsSettingsView: View {
                 Toggle(isOn: $settings.tickLast10Seconds) {
                     Text("Gentle tick in the last 10 seconds")
                     Text("A soft tick once a second as a phase runs out, at the volume above.")
+                }
+                Toggle(isOn: $settings.pointerCountdown) {
+                    Text("Countdown beside the pointer")
+                    Text("The last 5 seconds before a break starts or ends, on any screen.")
                 }
             }
             Section {
