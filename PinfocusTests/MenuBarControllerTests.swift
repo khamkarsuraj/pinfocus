@@ -55,10 +55,12 @@ struct MenuBarControllerTests {
         #expect(controller.highlightPanel == nil)
     }
 
-    /// Polls the main actor until `condition` holds or three seconds pass. The highlight's steps are
-    /// dispatched to the main queue, which other main-actor tests can keep busy for a while.
+    /// Polls the main actor until `condition` holds or ten seconds pass. The highlight's steps are
+    /// dispatched to the main queue, which other main-actor tests can keep busy for a while: on the CI
+    /// runner a highlight that lasts under half a second routinely takes 2–3 s to clear, so a tighter
+    /// limit fails at random. A passing run still returns as soon as the condition holds.
     private func waitUntil(_ condition: () -> Bool) async {
-        let deadline = Date().addingTimeInterval(3)
+        let deadline = Date().addingTimeInterval(10)
         while !condition(), Date() < deadline {
             try? await Task.sleep(for: .milliseconds(50))
         }

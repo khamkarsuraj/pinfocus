@@ -69,11 +69,12 @@ struct PinMenuTests {
     }
 
     /// Runs in the app host, so the real app menu is there: the action must find a taker and the window
-    /// must come up, now or within a turn or two.
+    /// must come up, now or within a turn or two. The limit is generous because other main-actor tests
+    /// can hold the main queue for seconds on the CI runner; the loop ends as soon as the window is up.
     @Test func settingsActionFindsATakerAndPutsTheWindowUp() async throws {
         #expect(PinMenu.performSettingsAction())
         let immediately = ActivationHelper.frontWindow() != nil
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(10)
         while ActivationHelper.frontWindow() == nil, Date() < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
