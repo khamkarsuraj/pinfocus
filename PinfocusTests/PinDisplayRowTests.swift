@@ -31,6 +31,19 @@ struct PinDisplayRowTests {
         #expect(rows[1].detail == "No pin while All displays is off")
     }
 
+    @Test func withAllDisplaysOffTheChosenDisplayCarriesThePin() {
+        let positions: [DisplayID: CGPoint] = [2: CGPoint(x: 0.1, y: 0.1)]
+        let rows = PinDisplayRow.rows(for: [builtIn, studio], positions: positions, allDisplays: false, singlePinDisplay: 2)
+        #expect(rows[0].detail == "Main · No pin while All displays is off")
+        #expect(rows[1].detail == "Bottom-left")
+    }
+
+    @Test func aChosenDisplayThatIsNotConnectedLeavesThePinOnTheMainDisplay() {
+        let rows = PinDisplayRow.rows(for: [builtIn, studio], positions: [:], allDisplays: false, singlePinDisplay: 9)
+        #expect(rows[0].detail == "Main · Top-right")
+        #expect(rows[1].detail == "No pin while All displays is off")
+    }
+
     @Test func aDisplayWithoutANameIsNumbered() {
         let rows = PinDisplayRow.rows(for: [builtIn, unnamed], positions: [:], allDisplays: true)
         #expect(rows[1].name == "Display 2")

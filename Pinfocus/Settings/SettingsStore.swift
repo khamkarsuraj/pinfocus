@@ -55,6 +55,7 @@ final class SettingsStore: ObservableObject {
         static let pinOpacity = "pins.opacity"
         static let pinPositions = "pins.positions"
         static let enabledDisplays = "pins.enabledDisplays"
+        static let singlePinDisplay = "pins.singlePinDisplay"
         // Menu bar
         static let menuBarOnly = "menuBar.only"
         static let showDockIcon = "menuBar.showDockIcon"
@@ -87,7 +88,7 @@ final class SettingsStore: ObservableObject {
         static let all: [String] = [
             focusMinutes, shortBreakMinutes, longBreakMinutes, roundsPerSet, autoStartNextPhase,
             pinsVisible, showOnAllDisplays, pinSize, pinOpacity, pinPositions, enabledDisplays,
-            menuBarOnly, showDockIcon, accentColorMode, themeColor,
+            singlePinDisplay, menuBarOnly, showDockIcon, accentColorMode, themeColor,
             focusEndSound, breakEndSound, volume, muted, tickEnabled, tickSeconds, respectDoNotDisturb,
             pointerCountdownEnabled, pointerCountdownSeconds,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
@@ -111,6 +112,7 @@ final class SettingsStore: ObservableObject {
         Keys.pinOpacity: 1.0,
         Keys.pinPositions: Data(),
         Keys.enabledDisplays: Data(),
+        Keys.singlePinDisplay: Data(),
         Keys.menuBarOnly: false,
         Keys.showDockIcon: true,
         Keys.accentColorMode: AccentColorMode.systemAccent.rawValue,
@@ -151,6 +153,9 @@ final class SettingsStore: ObservableObject {
     /// Where each display's pin sits, as a fraction of that display's `visibleFrame` (see `PinPlacement`).
     @Published var pinPositions: [DisplayID: CGPoint] { didSet { setCodable(pinPositions, Keys.pinPositions) } }
     @Published var enabledDisplays: Set<DisplayID> { didSet { setCodable(enabledDisplays, Keys.enabledDisplays) } }
+    /// The display the single pin was dropped on while "Show on all displays" is off (#79). Nil means the
+    /// main display: the pin then follows whichever display carries the menu bar.
+    @Published var singlePinDisplay: DisplayID? { didSet { setCodable(singlePinDisplay, Keys.singlePinDisplay) } }
 
     // MARK: Menu bar
     @Published var menuBarOnly: Bool { didSet { set(menuBarOnly, Keys.menuBarOnly) } }
@@ -208,6 +213,7 @@ final class SettingsStore: ObservableObject {
         pinOpacity = userDefaults.double(forKey: Keys.pinOpacity)
         pinPositions = Self.codableValue([DisplayID: CGPoint].self, userDefaults, Keys.pinPositions) ?? [:]
         enabledDisplays = Self.codableValue(Set<DisplayID>.self, userDefaults, Keys.enabledDisplays) ?? []
+        singlePinDisplay = Self.codableValue(DisplayID.self, userDefaults, Keys.singlePinDisplay)
 
         menuBarOnly = userDefaults.bool(forKey: Keys.menuBarOnly)
         showDockIcon = userDefaults.bool(forKey: Keys.showDockIcon)

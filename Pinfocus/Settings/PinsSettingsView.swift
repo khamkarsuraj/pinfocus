@@ -36,7 +36,7 @@ struct PinsSettingsView: View {
                     Text("Show on all displays")
                     Text("One pin per screen, all mirroring the same timer.")
                 }
-                .accessibilityHint("Off shows a pin only on the display with the menu bar")
+                .accessibilityHint("Off shows one pin, on the display with the menu bar until you drag it to another")
             }
             Section {
                 ForEach(rows) { row in
@@ -59,7 +59,12 @@ struct PinsSettingsView: View {
     }
 
     private var rows: [PinDisplayRow] {
-        PinDisplayRow.rows(for: displays, positions: settings.pinPositions, allDisplays: settings.showOnAllDisplays)
+        PinDisplayRow.rows(
+            for: displays,
+            positions: settings.pinPositions,
+            allDisplays: settings.showOnAllDisplays,
+            singlePinDisplay: settings.singlePinDisplay
+        )
     }
 }
 
@@ -67,17 +72,24 @@ struct PinsSettingsView: View {
 struct PinDisplayRow: Identifiable, Equatable {
     let id: DisplayID
     let name: String
-    /// "Main · Top-right", "Bottom-left", "No pin (main display only)".
+    /// "Main · Top-right", "Bottom-left", "No pin while All displays is off".
     let detail: String
     let isMain: Bool
 
-    /// `displays` in `NSScreen.screens` order: the first carries the menu bar and is the main one.
-    static func rows(for displays: [PinDisplay], positions: [DisplayID: CGPoint], allDisplays: Bool) -> [PinDisplayRow] {
-        displays.enumerated().map { index, display in
+    /// `displays` in `NSScreen.screens` order: the first carries the menu bar and is the main one. With
+    /// all displays off, the single pin is on `singlePinDisplay` while it is connected, else on the main one.
+    static func rows(
+        for displays: [PinDisplay],
+        positions: [DisplayID: CGPoint],
+        allDisplays: Bool,
+        singlePinDisplay: DisplayID? = nil
+    ) -> [PinDisplayRow] {
+        let pinned = (displays.first { $0.id == singlePinDisplay } ?? displays.first)?.id
+        return displays.enumerated().map { index, display in
             let isMain = index == 0
             var parts: [String] = []
             if isMain { parts.append("Main") }
-            if isMain || allDisplays {
+            if allDisplays || display.id == pinned {
                 parts.append(corner(of: positions[display.id]))
             } else {
                 parts.append("No pin while All displays is off")

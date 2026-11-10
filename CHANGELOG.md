@@ -4,7 +4,7 @@
 
 Initial release.
 
-- Floating pin on every display, visible over full-screen apps, never steals focus
+- Floating pin on every display, or a single pin on the display you drag it to; visible over full-screen apps, never steals focus
 - Menu bar chip with a popover for start, pause, skip, show pins and Settings; menu-bar-only mode
 - Focus, short break, long break and rounds per set, all adjustable
 - Three bundled sounds (bell, chime, singing bowl) and a soft tick through the last five or ten seconds

@@ -28,6 +28,7 @@ struct SettingsStoreTests {
         #expect(store.pinOpacity == 1.0)
         #expect(store.pinPositions.isEmpty)
         #expect(store.enabledDisplays.isEmpty)
+        #expect(store.singlePinDisplay == nil)
 
         #expect(store.menuBarOnly == false)
         #expect(store.showDockIcon == true)
@@ -193,6 +194,15 @@ struct SettingsStoreTests {
         #expect(reloaded.workHoursPerDay == 6)
 
         #expect(reloaded.lastSettingsTab == .sounds)
+    }
+
+    @Test func singlePinDisplayRoundTripsAndClearsBackToTheMainDisplay() {
+        let defaults = makeDefaults()
+        let store = SettingsStore(userDefaults: defaults)
+        store.singlePinDisplay = 7
+        #expect(SettingsStore(userDefaults: defaults).singlePinDisplay == 7)
+        store.singlePinDisplay = nil
+        #expect(SettingsStore(userDefaults: defaults).singlePinDisplay == nil)
     }
 
     @Test func restoreTimerDefaultsResetsTheFourValuesOnly() {

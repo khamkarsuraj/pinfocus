@@ -33,6 +33,23 @@ enum PinPlacement {
         )
     }
 
+    /// Which of `frames` a dropped pin landed on: the one under its centre, else the one it overlaps most.
+    /// Nil when it overlaps none of them.
+    static func landingIndex(of pin: CGRect, in frames: [CGRect]) -> Int? {
+        let centre = CGPoint(x: pin.midX, y: pin.midY)
+        if let index = frames.firstIndex(where: { $0.contains(centre) }) {
+            return index
+        }
+        let overlaps = frames.map { frame -> CGFloat in
+            let shared = frame.intersection(pin)
+            return shared.isNull ? 0 : shared.width * shared.height
+        }
+        guard let best = overlaps.indices.max(by: { overlaps[$0] < overlaps[$1] }), overlaps[best] > 0 else {
+            return nil
+        }
+        return best
+    }
+
     /// How far the origin can travel on each axis while the pin stays inside the frame. Never zero, so
     /// a pin larger than the display resolves to the frame's origin instead of dividing by zero.
     private static func freeRoom(for size: CGSize, in visibleFrame: CGRect) -> CGSize {
