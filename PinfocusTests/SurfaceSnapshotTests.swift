@@ -73,6 +73,7 @@ struct SurfaceSnapshotTests {
             ("break", PointerCountdown(remaining: 3, upcoming: .shortBreak)),
             ("long-break", PointerCountdown(remaining: 5, upcoming: .longBreak)),
             ("break-ends", PointerCountdown(remaining: 1, upcoming: .focus)),
+            ("break-10", PointerCountdown(remaining: 10, upcoming: .shortBreak, length: .ten)),
         ]
         for (name, countdown) in countdowns {
             let countdown = try #require(countdown)
@@ -101,7 +102,7 @@ struct SurfaceSnapshotTests {
             try snap("settings-\(tab.rawValue)", view)
         }
 
-        #expect(count == 2 * (6 + 2 + 4 + 5 + 5))
+        #expect(count == 2 * (6 + 2 + 5 + 5 + 5))
     }
 
     /// Draws `view` at its fitting size on the window background in the given appearance and writes a PNG.

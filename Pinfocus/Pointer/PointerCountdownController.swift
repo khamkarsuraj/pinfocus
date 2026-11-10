@@ -5,10 +5,11 @@ import SwiftUI
 /// Shows `PointerCountdown` in a small click-through panel that follows the pointer onto any screen (#75).
 ///
 /// Driven by `TimerEngine.didTick`, which fires once a second only while the engine runs and never on the
-/// tick that ends the phase, so the bubble appears with 5 seconds left and its last number is 1, the same
-/// number the pin shows. It goes away when the phase changes (it ran out, was skipped, or auto-start began
-/// the next one), when the engine stops running (pause, reset), and when the setting is turned off. The
-/// pointer monitors exist only while the bubble is up, so the feature costs nothing outside those seconds
+/// tick that ends the phase, so the bubble appears with 5 or 10 seconds left (`pointerCountdownSeconds`) and
+/// its last number is 1, the same number the pin shows. It goes away when the phase changes (it ran out, was skipped, or auto-start began
+/// the next one), when the engine stops running (pause, reset), and when the setting is turned off or
+/// shortened past it. The pointer monitors exist only while the bubble is up, so the feature costs nothing
+/// outside those seconds
 /// (NFR CPU); each tick also re-places the bubble, in case a monitor is never called.
 @MainActor
 final class PointerCountdownController {
@@ -55,7 +56,7 @@ final class PointerCountdownController {
             .dropFirst()
             .sink { [weak self] _ in self?.hide() }
             .store(in: &cancellables)
-        settings.$pointerCountdown
+        settings.$pointerCountdownEnabled
             .filter { !$0 }
             .sink { [weak self] _ in self?.hide() }
             .store(in: &cancellables)
@@ -69,8 +70,10 @@ final class PointerCountdownController {
     // MARK: - Showing
 
     private func engineDidTick(remaining: TimeInterval) {
-        guard settings.pointerCountdown,
-              let countdown = PointerCountdown(remaining: remaining, upcoming: engine.nextPhase)
+        guard settings.pointerCountdownEnabled,
+              let countdown = PointerCountdown(
+                  remaining: remaining, upcoming: engine.nextPhase, length: settings.pointerCountdownSeconds
+              )
         else {
             hide()
             return

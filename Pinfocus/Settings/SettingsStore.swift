@@ -23,6 +23,17 @@ enum SoundChoice: String, Codable, CaseIterable, Sendable {
     case none
 }
 
+/// How many seconds before the end of a phase the tick plays and the pointer countdown shows (#75).
+enum CountdownLength: Int, Codable, CaseIterable, Sendable {
+    case five = 5
+    case ten = 10
+
+    var seconds: Int { rawValue }
+
+    /// "5 seconds"
+    var displayName: String { "\(rawValue) seconds" }
+}
+
 /// The Settings window's tabs, in display order. The last one opened is remembered (#22).
 enum SettingsTab: String, Codable, CaseIterable, Sendable {
     case general
@@ -66,10 +77,14 @@ final class SettingsStore: ObservableObject {
         static let breakEndSound = "sounds.breakEnd"
         static let volume = "sounds.volume"
         static let muted = "sounds.muted"
-        static let tickLast10Seconds = "sounds.tickLast10Seconds"
+        /// The tick's on/off switch. The key is from when the tick always covered 10 seconds; it is kept so
+        /// the choice survives the update.
+        static let tickEnabled = "sounds.tickLast10Seconds"
+        static let tickSeconds = "sounds.tickSeconds"
         static let respectDoNotDisturb = "sounds.respectDoNotDisturb"
         // Pointer countdown (shown in Settings › Sounds, beside the tick)
-        static let pointerCountdown = "pointer.countdown"
+        static let pointerCountdownEnabled = "pointer.countdown"
+        static let pointerCountdownSeconds = "pointer.countdownSeconds"
         // General
         static let launchAtLogin = "general.launchAtLogin"
         static let hasCompletedOnboarding = "general.hasCompletedOnboarding"
@@ -84,8 +99,8 @@ final class SettingsStore: ObservableObject {
             focusMinutes, shortBreakMinutes, longBreakMinutes, roundsPerSet, autoStartNextPhase,
             pinsVisible, showOnAllDisplays, pinSize, pinOpacity, pinPositions, enabledDisplays,
             menuBarOnly, showDockIcon, accentColorMode, themeColor,
-            focusEndSound, breakEndSound, volume, muted, tickLast10Seconds, respectDoNotDisturb,
-            pointerCountdown,
+            focusEndSound, breakEndSound, volume, muted, tickEnabled, tickSeconds, respectDoNotDisturb,
+            pointerCountdownEnabled, pointerCountdownSeconds,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
             lastSettingsTab,
         ]
@@ -116,9 +131,11 @@ final class SettingsStore: ObservableObject {
         Keys.breakEndSound: SoundChoice.chime.rawValue,
         Keys.volume: 0.7,
         Keys.muted: false,
-        Keys.tickLast10Seconds: false,
+        Keys.tickEnabled: false,
+        Keys.tickSeconds: CountdownLength.ten.rawValue,
         Keys.respectDoNotDisturb: true,
-        Keys.pointerCountdown: true,
+        Keys.pointerCountdownEnabled: true,
+        Keys.pointerCountdownSeconds: CountdownLength.five.rawValue,
         Keys.launchAtLogin: false,
         Keys.hasCompletedOnboarding: false,
         // Screens › Onboarding: "3–5" an hour, 4 minutes a check, an 8-hour day (about 2 hours a day).
@@ -160,12 +177,18 @@ final class SettingsStore: ObservableObject {
     @Published var breakEndSound: SoundChoice { didSet { set(breakEndSound.rawValue, Keys.breakEndSound) } }
     @Published var volume: Double { didSet { set(volume, Keys.volume) } }
     @Published var muted: Bool { didSet { set(muted, Keys.muted) } }
-    @Published var tickLast10Seconds: Bool { didSet { set(tickLast10Seconds, Keys.tickLast10Seconds) } }
+    @Published var tickEnabled: Bool { didSet { set(tickEnabled, Keys.tickEnabled) } }
+    /// How long before the end of a phase the tick starts.
+    @Published var tickSeconds: CountdownLength { didSet { set(tickSeconds.rawValue, Keys.tickSeconds) } }
     @Published var respectDoNotDisturb: Bool { didSet { set(respectDoNotDisturb, Keys.respectDoNotDisturb) } }
 
     // MARK: Pointer countdown
     /// "Break in 5" … 1 beside the pointer as a phase runs out (`PointerCountdownController`).
-    @Published var pointerCountdown: Bool { didSet { set(pointerCountdown, Keys.pointerCountdown) } }
+    @Published var pointerCountdownEnabled: Bool { didSet { set(pointerCountdownEnabled, Keys.pointerCountdownEnabled) } }
+    /// The number the pointer countdown starts from.
+    @Published var pointerCountdownSeconds: CountdownLength {
+        didSet { set(pointerCountdownSeconds.rawValue, Keys.pointerCountdownSeconds) }
+    }
 
     // MARK: General
     @Published var launchAtLogin: Bool { didSet { set(launchAtLogin, Keys.launchAtLogin) } }
@@ -206,9 +229,11 @@ final class SettingsStore: ObservableObject {
         breakEndSound = Self.enumValue(SoundChoice.self, userDefaults, Keys.breakEndSound, default: .chime)
         volume = userDefaults.double(forKey: Keys.volume)
         muted = userDefaults.bool(forKey: Keys.muted)
-        tickLast10Seconds = userDefaults.bool(forKey: Keys.tickLast10Seconds)
+        tickEnabled = userDefaults.bool(forKey: Keys.tickEnabled)
+        tickSeconds = CountdownLength(rawValue: userDefaults.integer(forKey: Keys.tickSeconds)) ?? .ten
         respectDoNotDisturb = userDefaults.bool(forKey: Keys.respectDoNotDisturb)
-        pointerCountdown = userDefaults.bool(forKey: Keys.pointerCountdown)
+        pointerCountdownEnabled = userDefaults.bool(forKey: Keys.pointerCountdownEnabled)
+        pointerCountdownSeconds = CountdownLength(rawValue: userDefaults.integer(forKey: Keys.pointerCountdownSeconds)) ?? .five
 
         launchAtLogin = userDefaults.bool(forKey: Keys.launchAtLogin)
         hasCompletedOnboarding = userDefaults.bool(forKey: Keys.hasCompletedOnboarding)

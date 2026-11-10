@@ -78,6 +78,15 @@ struct PointerCountdownTests {
         #expect(PointerCountdown(remaining: 25 * 60, upcoming: .shortBreak) == nil)
     }
 
+    @Test func tenSecondsCountsFromTen() {
+        #expect(PointerCountdown(remaining: 10, upcoming: .shortBreak, length: .ten)?.text == "Break in 10")
+        #expect(PointerCountdown(remaining: 9.5, upcoming: .focus, length: .ten)?.text == "Break ends in 10")
+        #expect(PointerCountdown(remaining: 10.01, upcoming: .shortBreak, length: .ten) == nil)
+        #expect(PointerCountdown(remaining: 7, upcoming: .shortBreak, length: .five) == nil)
+        #expect(PointerCountdown(remaining: 10, upcoming: .shortBreak, length: .ten)?.fraction == 1)
+        #expect(PointerCountdown(remaining: 1, upcoming: .shortBreak, length: .ten)?.fraction == 0.1)
+    }
+
     @Test func wordingDependsOnWhatComesNext() {
         #expect(PointerCountdown(remaining: 3, upcoming: .shortBreak)?.text == "Break in 3")
         #expect(PointerCountdown(remaining: 3, upcoming: .longBreak)?.text == "Long break in 3")
@@ -212,7 +221,7 @@ struct PointerCountdownTests {
     }
 
     @Test func theSettingTurnsItOff() {
-        let harness = Harness { $0.pointerCountdown = false }
+        let harness = Harness { $0.pointerCountdownEnabled = false }
         harness.engine.start()
         #expect(harness.runPhase().allSatisfy { $0 == nil })
         #expect(harness.controller.panel == nil)
@@ -221,11 +230,27 @@ struct PointerCountdownTests {
         harness.engine.start() // the break
         harness.runUntil(secondsLeft: 4)
         #expect(harness.controller.countdown == nil)
-        harness.settings.pointerCountdown = true
+        harness.settings.pointerCountdownEnabled = true
         #expect(harness.second() == "Break ends in 3")
-        harness.settings.pointerCountdown = false
+        harness.settings.pointerCountdownEnabled = false
         #expect(harness.controller.countdown == nil)
         #expect(!harness.controller.isFollowingPointer)
+    }
+
+    @Test func theSettingCanCountFromTen() {
+        let harness = Harness { $0.pointerCountdownSeconds = .ten }
+        harness.engine.start()
+        let said = harness.runPhase()
+        #expect(said.compactMap { $0 } == (1...10).reversed().map { "Break in \($0)" })
+        #expect(Array(said.suffix(11)).first == "Break in 10")
+
+        // Shortened to five while it shows eight: it goes, and the next phase counts from five.
+        harness.engine.start()
+        harness.runUntil(secondsLeft: 8)
+        #expect(harness.controller.countdown?.text == "Break ends in 8")
+        harness.settings.pointerCountdownSeconds = .five
+        #expect(harness.second() == nil)
+        #expect(harness.runPhase().compactMap { $0 }.first == "Break ends in 5")
     }
 
     @Test func stopUnsubscribes() {

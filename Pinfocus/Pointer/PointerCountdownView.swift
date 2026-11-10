@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The bubble beside the pointer (#75): a small ring and "Break in 3" on the pin's surface, as a capsule.
 ///
-/// The ring empties a fifth each second in the accent colour, softer when a break is the phase running
-/// out, as on the pin (FR-17). The number uses monospaced digits so the bubble never changes width as it
-/// counts, and rolls down where the system has the numeric transition (macOS 14) and Reduce Motion is off.
+/// The ring empties a step each second in the accent colour, softer when a break is the phase running out,
+/// as on the pin (FR-17). The number uses monospaced digits so the bubble keeps its width as it counts (it
+/// narrows once, from 10 to 9), and rolls down where the system has the numeric transition (macOS 14) and
+/// Reduce Motion is off.
 struct PointerCountdownView: View {
     let countdown: PointerCountdown
     let accent: Color

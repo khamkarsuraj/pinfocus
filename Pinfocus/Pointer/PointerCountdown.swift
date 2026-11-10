@@ -4,21 +4,21 @@ import Foundation
 /// What the bubble beside the pointer says through the last seconds of a phase (#75): "Break in 3" as
 /// focus runs out, "Long break in 3" before the set's last break, "Break ends in 3" as a break runs out.
 struct PointerCountdown: Equatable, Sendable {
-    /// The countdown covers the phase's last this-many whole seconds.
-    static let window = 5
-
-    /// Whole seconds left, rounded up as the pin shows them: 5 down to 1.
+    /// Whole seconds left, rounded up as the pin shows them: from `length` down to 1.
     let seconds: Int
     /// The phase that starts when this one runs out.
     let upcoming: TimerPhase
+    /// The phase's last this-many seconds are counted (Settings › Sounds, 5 or 10).
+    let length: CountdownLength
 
-    /// The countdown with `remaining` seconds left before `upcoming` starts, or nil outside the last `window`
-    /// seconds.
-    init?(remaining: TimeInterval, upcoming: TimerPhase) {
+    /// The countdown with `remaining` seconds left before `upcoming` starts, or nil outside the last
+    /// `length` seconds.
+    init?(remaining: TimeInterval, upcoming: TimerPhase, length: CountdownLength = .five) {
         let seconds = PinTimeFormatter.wholeSeconds(remaining)
-        guard (1...Self.window).contains(seconds) else { return nil }
+        guard (1...length.seconds).contains(seconds) else { return nil }
         self.seconds = seconds
         self.upcoming = upcoming
+        self.length = length
     }
 
     /// The words before the number.
@@ -36,8 +36,8 @@ struct PointerCountdown: Equatable, Sendable {
     /// "Break in 3 seconds", for VoiceOver.
     var spoken: String { "\(lead) \(seconds) second\(seconds == 1 ? "" : "s")" }
 
-    /// How much of the countdown is left, 1 at its first number down to 1/`window` at its last.
-    var fraction: Double { Double(seconds) / Double(Self.window) }
+    /// How much of the countdown is left, 1 at its first number down to 1/`length` at its last.
+    var fraction: Double { Double(seconds) / Double(length.seconds) }
 }
 
 /// Where the bubble sits: beside the arrow like a help tag, flipped to the other side near a screen edge so

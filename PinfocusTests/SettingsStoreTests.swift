@@ -38,9 +38,11 @@ struct SettingsStoreTests {
         #expect(store.breakEndSound == .chime)
         #expect(store.volume == 0.7)
         #expect(store.muted == false)
-        #expect(store.tickLast10Seconds == false)
+        #expect(store.tickEnabled == false)
+        #expect(store.tickSeconds == .ten)
         #expect(store.respectDoNotDisturb == true)
-        #expect(store.pointerCountdown == true)
+        #expect(store.pointerCountdownEnabled == true)
+        #expect(store.pointerCountdownSeconds == .five)
 
         #expect(store.launchAtLogin == false)
         #expect(store.hasCompletedOnboarding == false)
@@ -72,6 +74,23 @@ struct SettingsStoreTests {
         #expect(SettingsStore.Keys.all.count == Set(SettingsStore.Keys.all).count)
     }
 
+    @Test func roundTripsTheCountdownLengthsAndIgnoresUnknownOnes() {
+        let defaults = makeDefaults()
+        let store = SettingsStore(userDefaults: defaults)
+        store.tickSeconds = .five
+        store.pointerCountdownSeconds = .ten
+        let reloaded = SettingsStore(userDefaults: defaults)
+        #expect(reloaded.tickSeconds == .five)
+        #expect(reloaded.pointerCountdownSeconds == .ten)
+
+        // A value the app never writes falls back to the default.
+        defaults.set(7, forKey: SettingsStore.Keys.tickSeconds)
+        defaults.set(0, forKey: SettingsStore.Keys.pointerCountdownSeconds)
+        let fallback = SettingsStore(userDefaults: defaults)
+        #expect(fallback.tickSeconds == .ten)
+        #expect(fallback.pointerCountdownSeconds == .five)
+    }
+
     @Test func roundTripsEveryProperty() {
         let defaults = makeDefaults()
         let store = SettingsStore(userDefaults: defaults)
@@ -98,9 +117,9 @@ struct SettingsStoreTests {
         store.breakEndSound = .none
         store.volume = 0.25
         store.muted = true
-        store.tickLast10Seconds = true
+        store.tickEnabled = true
         store.respectDoNotDisturb = false
-        store.pointerCountdown = false
+        store.pointerCountdownEnabled = false
 
         store.launchAtLogin = true
         store.hasCompletedOnboarding = true
@@ -134,9 +153,9 @@ struct SettingsStoreTests {
         #expect(reloaded.breakEndSound == SoundChoice.none)
         #expect(reloaded.volume == 0.25)
         #expect(reloaded.muted == true)
-        #expect(reloaded.tickLast10Seconds == true)
+        #expect(reloaded.tickEnabled == true)
         #expect(reloaded.respectDoNotDisturb == false)
-        #expect(reloaded.pointerCountdown == false)
+        #expect(reloaded.pointerCountdownEnabled == false)
 
         #expect(reloaded.launchAtLogin == true)
         #expect(reloaded.hasCompletedOnboarding == true)
