@@ -15,15 +15,18 @@ struct SoundsSettingsView: View {
                 soundRow("Break ends", selection: $settings.breakEndSound, previewLabel: "Preview break sound")
             }
             Section {
-                Slider(value: $settings.volume, in: 0...1) {
-                    Text("Volume")
-                } minimumValueLabel: {
-                    Image(systemName: "speaker.fill").accessibilityHidden(true)
-                } maximumValueLabel: {
-                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                // The speaker glyphs sit beside the slider rather than as its min/max labels: as labels
+                // they surface to VoiceOver as two unlabelled buttons, whatever `accessibilityHidden` says.
+                LabeledContent("Volume") {
+                    HStack(spacing: 8) {
+                        Image(systemName: "speaker.fill").accessibilityHidden(true)
+                        Slider(value: $settings.volume, in: 0...1)
+                            .accessibilityLabel("Volume")
+                            .accessibilityValue("\(Int((settings.volume * 100).rounded())) percent")
+                        Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.secondary)
                 }
-                .accessibilityLabel("Volume")
-                .accessibilityValue("\(Int((settings.volume * 100).rounded())) percent")
                 Toggle(isOn: $settings.muted) {
                     Text("Mute")
                     Text("Independent of system volume. Preview still plays.")
@@ -79,7 +82,6 @@ struct SoundsSettingsView: View {
                     }
                 }
                 .labelsHidden()
-                .accessibilityLabel(title)
                 .frame(width: 150)
                 Button {
                     player.preview(selection.wrappedValue)

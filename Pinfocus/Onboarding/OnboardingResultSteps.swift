@@ -27,8 +27,8 @@ struct ResultStep: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(estimate.sentence)
+            // One sentence of static text for VoiceOver instead of two big numbers and a trail (#28).
+            .accessibilityRepresentation { Text(estimate.sentence) }
 
             lengthsCard
             Text(OnboardingCopy.resultFootnote)

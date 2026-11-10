@@ -91,8 +91,8 @@ private struct StepDots: View {
                     .frame(width: 7, height: 7)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(step.progressText)
+        // Read as one piece of static text ("Step 2 of 5"), not an unknown element (#28).
+        .accessibilityRepresentation { Text(step.progressText) }
     }
 }
 

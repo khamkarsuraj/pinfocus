@@ -75,7 +75,7 @@ struct PinView: View {
                 HStack(spacing: 4) {
                     PinControlButton(
                         systemName: engine.state == .running ? "pause.fill" : "play.fill",
-                        label: engine.state == .running ? "Pause timer" : (isPaused ? "Resume timer" : "Start timer"),
+                        label: primaryActionLabel,
                         action: engine.toggle
                     )
                     PinControlButton(systemName: "forward.end.fill", label: "Skip phase", action: engine.skip)
@@ -91,6 +91,19 @@ struct PinView: View {
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(subtitle)
+        // The buttons only exist while the pointer hovers, so VoiceOver gets the same two actions on the
+        // pin itself (VO-Command-Space), on both sizes (#28).
+        .accessibilityAction(named: Text(primaryActionLabel), engine.toggle)
+        .accessibilityAction(named: Text("Skip phase"), engine.skip)
+    }
+
+    /// "Start timer", "Pause timer" or "Resume timer", for the hover button and the VoiceOver action alike.
+    private var primaryActionLabel: String {
+        switch engine.state {
+        case .running: "Pause timer"
+        case .paused: "Resume timer"
+        case .idle: "Start timer"
+        }
     }
 
     /// Elapsed fraction of the current phase, 0 to 1. The ring fills as time passes.
