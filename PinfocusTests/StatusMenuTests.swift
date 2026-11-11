@@ -11,7 +11,7 @@ struct StatusMenuTests {
     @Test func itemsAreTheMinimalFallback() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let menu = StatusMenu(engine: engine).makeMenu()
-        #expect(titles(menu) == ["Start focus", "Skip", "-", "Settings…", "Quit Pinfocus"])
+        #expect(titles(menu) == ["Start focus", "Skip", "Restart", "-", "Settings…", "Quit Pinfocus"])
         #expect(menu.items.allSatisfy { $0.keyEquivalent.isEmpty })
     }
 
@@ -44,6 +44,13 @@ struct StatusMenuTests {
         menu.performActionForItem(at: menu.indexOfItem(withTitle: "Skip"))
         #expect(engine.phase == .shortBreak)
         #expect(engine.state == .idle)
+
+        menu = statusMenu.makeMenu()
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Start break"))
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Restart"))
+        #expect(engine.phase == .shortBreak)
+        #expect(engine.state == .running)
+        #expect(engine.remaining(at: engine.tickDate) == 5 * 60)
 
         menu.performActionForItem(at: menu.indexOfItem(withTitle: "Settings…"))
         #expect(settingsOpened == 1)
