@@ -11,5 +11,6 @@ Initial release.
 - A countdown beside the pointer, on any screen, for the last five or ten seconds before a break starts or ends
 - Five-step onboarding with a phone-time estimate and suggested lengths
 - Light and dark appearance, Reduce Motion, Increase Contrast, Reduce Transparency, VoiceOver labels
+- App icon in Default, Dark, Clear and Tinted looks; on macOS 26 it follows the system icon style
 - Launch at login
 - No account, no analytics, no network
