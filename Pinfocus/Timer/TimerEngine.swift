@@ -133,6 +133,18 @@ final class TimerEngine: ObservableObject {
         }
     }
 
+    /// The current phase again from its full length, for a focus block that was interrupted. A running
+    /// phase keeps running; a paused or idle one lands idle at the full length. The round stays, and
+    /// `phaseDidEnd` is not emitted.
+    func restart() {
+        let duration = configuration.duration(for: phase)
+        if state == .running {
+            beginPhase(phase, duration: duration)
+        } else {
+            settleIdle(in: phase)
+        }
+    }
+
     /// Back to focus, round 1, idle.
     func reset() {
         tickSource.stop()

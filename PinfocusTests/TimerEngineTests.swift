@@ -176,6 +176,46 @@ struct TimerEngineTests {
         cancellable.cancel()
     }
 
+    @Test func restartWhileRunningStartsThePhaseAgainInFull() {
+        let engine = makeEngine()
+        engine.skip()  // focus → short break, round 2
+        engine.start()
+        clock.advance(by: 90)
+        engine.restart()
+        #expect(engine.phase == .shortBreak)
+        #expect(engine.state == .running)
+        #expect(engine.round == 2)
+        #expect(engine.remaining(at: clock.now()) == 5 * 60)
+    }
+
+    @Test func restartWhilePausedOrIdleLandsIdleAtTheFullLength() {
+        let engine = makeEngine()
+        engine.start()
+        clock.advance(by: 30)
+        engine.pause()
+        engine.restart()
+        #expect(engine.state == .idle)
+        #expect(engine.phase == .focus)
+        #expect(engine.round == 1)
+        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+
+        engine.restart()  // idle again: nothing changes
+        #expect(engine.state == .idle)
+        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+    }
+
+    @Test func restartDoesNotEmitPhaseDidEnd() {
+        let engine = makeEngine()
+        var events = 0
+        let cancellable = engine.phaseDidEnd.sink { _ in events += 1 }
+        engine.start()
+        engine.restart()
+        engine.pause()
+        engine.restart()
+        #expect(events == 0)
+        cancellable.cancel()
+    }
+
     @Test func resetReturnsToIdleFocusRoundOne() {
         let engine = makeEngine()
         engine.skip()

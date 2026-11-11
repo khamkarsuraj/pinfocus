@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause
-/// and Skip, the two pin toggles, then Settings… and Quit. Everything else lives in Settings (design principle 5).
+/// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause,
+/// Restart and Skip, the two pin toggles, then Settings… and Quit. Everything else lives in Settings (design principle 5).
 ///
 /// Like the pin, it renders `remaining(at: engine.tickDate)` and redraws only when the engine publishes.
 struct PopoverView: View {
@@ -49,6 +49,8 @@ struct PopoverView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Start/Pause/Resume, Restart and Skip in one row at 2 : 1 : 1 of the width (#86). The two small
+    /// buttons are icons with tooltips; VoiceOver reads their labels.
     private var controls: some View {
         HStack(spacing: 8) {
             Button(action: engine.toggle) {
@@ -56,16 +58,28 @@ struct PopoverView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.large)
             .accessibilityLabel(primaryAccessibilityLabel)
+            .frame(maxWidth: .infinity)
 
-            Button(action: engine.skip) {
-                Label("Skip", systemImage: "forward.end.fill")
+            HStack(spacing: 8) {
+                Button(action: engine.restart) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .frame(maxWidth: .infinity)
+                }
+                .help("Restart this phase from the beginning")
+                .accessibilityLabel("Restart phase")
+
+                Button(action: engine.skip) {
+                    Image(systemName: "forward.end.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .help("Skip to the next phase")
+                .accessibilityLabel("Skip phase")
             }
             .buttonStyle(.bordered)
-            .controlSize(.large)
-            .accessibilityLabel("Skip phase")
+            .frame(maxWidth: .infinity)
         }
+        .controlSize(.large)
     }
 
     private var toggles: some View {

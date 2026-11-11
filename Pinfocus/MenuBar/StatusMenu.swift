@@ -1,6 +1,6 @@
 import AppKit
 
-/// The chip's right-click menu: a minimal fallback for the popover (Start/Pause, Skip, Settings…, Quit).
+/// The chip's right-click menu: a minimal fallback for the popover (Start/Pause, Skip, Restart, Settings…, Quit).
 ///
 /// Built fresh every time it opens so the first item reflects the timer state.
 @MainActor
@@ -18,6 +18,7 @@ final class StatusMenu: NSObject {
         menu.autoenablesItems = false
         menu.addItem(item(Self.toggleTitle(phase: engine.phase, state: engine.state), #selector(toggleTimer)))
         menu.addItem(item("Skip", #selector(skip)))
+        menu.addItem(item("Restart", #selector(restart)))
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings)))
         menu.addItem(item("Quit Pinfocus", #selector(quit)))
@@ -48,6 +49,10 @@ final class StatusMenu: NSObject {
 
     @objc private func skip() {
         engine.skip()
+    }
+
+    @objc private func restart() {
+        engine.restart()
     }
 
     @objc private func showSettings() {
