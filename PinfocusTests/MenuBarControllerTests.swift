@@ -127,6 +127,24 @@ struct MenuBarControllerTests {
         #expect(!controller.clickIsOutsidePopover(onChip))
     }
 
+    /// A mouse-down in the popover or on the chip can carry no window of ours (macOS 26 routes status item
+    /// clicks through the menu bar's tracking session), so it is judged by its screen location.
+    @Test func windowlessClicksAreJudgedByWhereTheyLand() throws {
+        // Stands in for the popover's window; the status item's window has no frame in the test host.
+        let popoverWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 260, height: 300),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        let inside = try #require(mouseDown(windowNumber: 0, location: NSPoint(x: 200, y: 200)))
+        #expect(inside.window == nil)
+        #expect(!MenuBarController.click(inside, isOutsideAllOf: [popoverWindow]))
+
+        let justOutside = try #require(mouseDown(windowNumber: 0, location: NSPoint(x: 99, y: 200)))
+        #expect(MenuBarController.click(justOutside, isOutsideAllOf: [popoverWindow]))
+    }
+
     @Test func outsideClickMonitorsOnlyLiveWhileThePopoverIsShown() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let controller = MenuBarController(engine: engine, settings: makeSettings())
@@ -136,10 +154,11 @@ struct MenuBarControllerTests {
         #expect(controller.outsideClickMonitors.isEmpty)
     }
 
-    private func mouseDown(windowNumber: Int) -> NSEvent? {
+    /// `location` is in the window's coordinates, or on screen when `windowNumber` names no window.
+    private func mouseDown(windowNumber: Int, location: NSPoint = .zero) -> NSEvent? {
         NSEvent.mouseEvent(
             with: .leftMouseDown,
-            location: .zero,
+            location: location,
             modifierFlags: [],
             timestamp: 0,
             windowNumber: windowNumber,

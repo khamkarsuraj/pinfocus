@@ -171,8 +171,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     /// menu bar while this app is active. Neither needs a permission for mouse events.
     private func installOutsideClickMonitors() {
         removeOutsideClickMonitors()
-        let global = NSEvent.addGlobalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] _ in
-            Task { @MainActor in self?.closePopoverForOutsideClick() }
+        let global = NSEvent.addGlobalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] event in
+            if let self, clickIsOutsidePopover(event) {
+                Task { @MainActor in self.closePopoverForOutsideClick() }
+            }
         }
         let local = NSEvent.addLocalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] event in
             if let self, clickIsOutsidePopover(event) {
@@ -189,10 +191,25 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     /// A click in the popover is for the popover, and a click on the chip toggles it through the button
-    /// action, so both are left alone. Anything else, including the menu bar (no window), closes it.
+    /// action, so both are left alone. Anything else, including the rest of the menu bar, closes it.
+    ///
+    /// The event's window settles it when it is one of ours. A mouse-down in a popover attached to a status
+    /// item can arrive with no window of ours on it (on macOS 26 it comes through the menu bar's tracking
+    /// session), so a windowless click is judged by where it landed on screen instead: taking it for an
+    /// outside click closed the popover under every button press, and the press never reached the button.
     func clickIsOutsidePopover(_ event: NSEvent) -> Bool {
-        guard let window = event.window else { return true }
-        return window !== popover?.contentViewController?.view.window && window !== statusItem?.button?.window
+        let ours = [popover?.contentViewController?.view.window, statusItem?.button?.window].compactMap { $0 }
+        return Self.click(event, isOutsideAllOf: ours)
+    }
+
+    /// True unless `event` is in one of `windows`, by identity or by screen position.
+    static func click(_ event: NSEvent, isOutsideAllOf windows: [NSWindow]) -> Bool {
+        if let window = event.window, windows.contains(where: { $0 === window }) {
+            return false
+        }
+        // `locationInWindow` is in screen coordinates when the event has no window.
+        let point = event.window.map { $0.convertPoint(toScreen: event.locationInWindow) } ?? event.locationInWindow
+        return !windows.contains { $0.frame.contains(point) }
     }
 
     private func closePopoverForOutsideClick() {
