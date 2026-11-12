@@ -21,7 +21,7 @@ struct PinMenuTests {
 
     @Test func itemsFollowTheScreensSpec() {
         let menu = PinMenu(settings: makeSettings()).makeMenu()
-        #expect(titles(menu) == ["Show on all displays", "-", "Mini", "Compact", "Regular", "Opacity", "-", "Hide pins", "Settings…"])
+        #expect(titles(menu) == ["Mini", "Compact", "Regular", "-", "Opacity"])
         let opacity = item(menu, "Opacity")?.submenu
         #expect(opacity.map(titles) == ["40 %", "60 %", "80 %", "100 %"])
         let allEnabled = menu.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.isEnabled }
@@ -33,17 +33,14 @@ struct PinMenuTests {
         let pinMenu = PinMenu(settings: settings)
 
         var menu = pinMenu.makeMenu()
-        #expect(item(menu, "Show on all displays")?.state == .on)
         #expect(item(menu, "Regular")?.state == .on)
         #expect(item(menu, "Compact")?.state == .off)
         #expect(item(menu, "Mini")?.state == .off)
         #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "100 %") }?.state == .on)
 
-        settings.showOnAllDisplays = false
         settings.pinSize = .compact
         settings.pinOpacity = 0.6
         menu = pinMenu.makeMenu()
-        #expect(item(menu, "Show on all displays")?.state == .off)
         #expect(item(menu, "Compact")?.state == .on)
         #expect(item(menu, "Regular")?.state == .off)
         #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "60 %") }?.state == .on)
@@ -55,9 +52,6 @@ struct PinMenuTests {
         let pinMenu = PinMenu(settings: settings)
         let menu = pinMenu.makeMenu()
 
-        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Show on all displays"))
-        #expect(settings.showOnAllDisplays == false)
-
         menu.performActionForItem(at: menu.indexOfItem(withTitle: "Compact"))
         #expect(settings.pinSize == .compact)
         menu.performActionForItem(at: menu.indexOfItem(withTitle: "Mini"))
@@ -66,9 +60,18 @@ struct PinMenuTests {
         let opacity = try #require(item(menu, "Opacity")?.submenu)
         opacity.performActionForItem(at: opacity.indexOfItem(withTitle: "40 %"))
         #expect(settings.pinOpacity == 0.4)
+    }
 
-        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Hide pins"))
-        #expect(settings.pinsVisible == false)
+    /// The pin's menu is about the pin alone (#13 as trimmed): showing, hiding and Settings live in the popover.
+    @Test func menuNeverTouchesVisibilityDisplaysOrSettings() {
+        let settings = makeSettings()
+        let menu = PinMenu(settings: settings).makeMenu()
+        for index in 0..<menu.numberOfItems where menu.item(at: index)?.action != nil {
+            menu.performActionForItem(at: index)
+        }
+        #expect(settings.pinsVisible)
+        #expect(settings.showOnAllDisplays)
+        #expect(!titles(menu).contains { $0.hasPrefix("Settings") || $0.hasPrefix("Hide") || $0.hasPrefix("Show") })
     }
 
     /// Runs in the app host, so the real app menu is there: the action must find a taker and the window
