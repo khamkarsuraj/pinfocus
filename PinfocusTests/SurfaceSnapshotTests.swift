@@ -46,14 +46,16 @@ struct SurfaceSnapshotTests {
             }
         }
 
-        // Pins: idle, running, paused, in both sizes.
+        // Pins: idle, running, paused, in all three sizes.
         try snap("pin-regular-idle", PinView(engine: engine, settings: settings, size: .regular))
         try snap("pin-compact-idle", PinView(engine: engine, settings: settings, size: .compact))
+        try snap("pin-mini-idle", PinView(engine: engine, settings: settings, size: .mini))
         engine.start()
         try snap("pin-regular-running", PinView(engine: engine, settings: settings, size: .regular))
         engine.pause()
         try snap("pin-regular-paused", PinView(engine: engine, settings: settings, size: .regular))
         try snap("pin-compact-paused", PinView(engine: engine, settings: settings, size: .compact))
+        try snap("pin-mini-paused", PinView(engine: engine, settings: settings, size: .mini))
         engine.reset()
         // Reduce Transparency: the solid surface. Also the one pin render whose text colours can be judged
         // here, since Liquid Glass tints its content from the backdrop and there is none offscreen.
@@ -94,15 +96,12 @@ struct SurfaceSnapshotTests {
         for tab in SettingsTab.allCases {
             let view = SettingsPane(tab: tab)
                 .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
-                .environmentObject(settings)
-                .environmentObject(engine)
-                .environmentObject(player)
-                .environmentObject(launchAtLogin)
-                .environmentObject(onboarding)
+                .environmentObject(settings).environmentObject(engine).environmentObject(player)
+                .environmentObject(launchAtLogin).environmentObject(onboarding)
             try snap("settings-\(tab.rawValue)", view)
         }
 
-        #expect(count == 2 * (6 + 2 + 5 + 5 + 5))
+        #expect(count == 2 * (8 + 2 + 5 + 5 + 5))
     }
 
     /// Draws `view` at its fitting size on the window background in the given appearance and writes a PNG.

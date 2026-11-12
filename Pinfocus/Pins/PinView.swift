@@ -4,24 +4,38 @@ import SwiftUI
 
 extension PinSize {
     /// Panel size per `PinSize`. Regular was widened from the PRD's 200 pt to 240 pt in the spike (#4)
-    /// so the hover controls never crowd a 26 pt "24:13".
+    /// so the hover controls never crowd a 26 pt "24:13". Mini (#88) holds an 18 pt time and nothing else.
     var dimensions: NSSize {
         switch self {
+        case .mini: NSSize(width: 88, height: 36)
         case .compact: NSSize(width: 120, height: 48)
         case .regular: NSSize(width: 240, height: 72)
+        }
+    }
+
+    /// Mini is a capsule; the other sizes keep the surface's own rounded corners.
+    var cornerRadius: CGFloat? {
+        self == .mini ? dimensions.height / 2 : nil
+    }
+
+    var timeFontSize: CGFloat {
+        switch self {
+        case .mini: 18
+        case .compact: 20
+        case .regular: 26
         }
     }
 }
 
 /// The SwiftUI view inside each pin (FR-6). Observes `TimerEngine` and renders remaining time and a
-/// progress ring; the regular size shows play/pause and skip on hover.
+/// progress ring; the regular size shows play/pause and skip on hover, and mini drops the ring (#88).
 ///
 /// The view has no timer of its own: it redraws when the engine publishes a tick (once per second while
 /// running) or a control changes state, so an idle or paused pin costs nothing (NFR CPU).
 ///
 /// Follows the "Pins — Liquid Glass" and "Materials" design pages: Liquid Glass on macOS 26 with
 /// 22 pt corners, `.hudWindow` material with 16 pt corners before that. Regular is 240×72 pt (widened
-/// from the PRD's 200 so the hover controls never crowd the time), compact 120×48 pt.
+/// from the PRD's 200 so the hover controls never crowd the time), compact 120×48 pt, mini an 88×36 pt capsule.
 struct PinView: View {
     @ObservedObject var engine: TimerEngine
     @ObservedObject var settings: SettingsStore
@@ -34,24 +48,30 @@ struct PinView: View {
 
     private var isPaused: Bool { engine.state == .paused }
     private var isRegular: Bool { size == .regular }
+    private var isMini: Bool { size == .mini }
     private var remaining: TimeInterval { engine.remaining(at: engine.tickDate) }
 
     var body: some View {
         HStack(spacing: isRegular ? 12 : 8) {
-            PinProgressRing(
-                progress: progress,
-                state: engine.state,
-                isBreak: engine.phase.isBreak,
-                accent: Color(nsColor: settings.accentColor)
-            )
-                .frame(width: isRegular ? 40 : 30, height: isRegular ? 40 : 30)
-                // Design principle 4: the ring colour crossfades over 300 ms on a phase change.
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.phase)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.state)
+            if isMini {
+                // No ring: the time sits centred between the two spacers.
+                Spacer(minLength: 0)
+            } else {
+                PinProgressRing(
+                    progress: progress,
+                    state: engine.state,
+                    isBreak: engine.phase.isBreak,
+                    accent: Color(nsColor: settings.accentColor)
+                )
+                    .frame(width: isRegular ? 40 : 30, height: isRegular ? 40 : 30)
+                    // Design principle 4: the ring colour crossfades over 300 ms on a phase change.
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.phase)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: engine.state)
+            }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(timeString)
-                    .font(.system(size: isRegular ? 26 : 20, weight: .semibold, design: .monospaced))
+                    .font(.system(size: size.timeFontSize, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .kerning(-0.5)
                     .lineLimit(1)
@@ -85,7 +105,7 @@ struct PinView: View {
             }
         }
         .frame(width: size.dimensions.width, height: size.dimensions.height)
-        .modifier(PinSurface(forceSolid: solidSurface))
+        .modifier(PinSurface(forceSolid: solidSurface, cornerRadius: size.cornerRadius))
         .opacity(isPaused ? 0.72 : 1)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isHovering)
         .onHover { isHovering = $0 }

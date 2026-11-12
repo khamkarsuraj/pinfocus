@@ -21,7 +21,7 @@ struct PinMenuTests {
 
     @Test func itemsFollowTheScreensSpec() {
         let menu = PinMenu(settings: makeSettings()).makeMenu()
-        #expect(titles(menu) == ["Show on all displays", "-", "Compact", "Regular", "Opacity", "-", "Hide pins", "Settings…"])
+        #expect(titles(menu) == ["Show on all displays", "-", "Mini", "Compact", "Regular", "Opacity", "-", "Hide pins", "Settings…"])
         let opacity = item(menu, "Opacity")?.submenu
         #expect(opacity.map(titles) == ["40 %", "60 %", "80 %", "100 %"])
         let allEnabled = menu.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.isEnabled }
@@ -36,6 +36,7 @@ struct PinMenuTests {
         #expect(item(menu, "Show on all displays")?.state == .on)
         #expect(item(menu, "Regular")?.state == .on)
         #expect(item(menu, "Compact")?.state == .off)
+        #expect(item(menu, "Mini")?.state == .off)
         #expect(item(menu, "Opacity")?.submenu.flatMap { item($0, "100 %") }?.state == .on)
 
         settings.showOnAllDisplays = false
@@ -59,6 +60,8 @@ struct PinMenuTests {
 
         menu.performActionForItem(at: menu.indexOfItem(withTitle: "Compact"))
         #expect(settings.pinSize == .compact)
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Mini"))
+        #expect(settings.pinSize == .mini)
 
         let opacity = try #require(item(menu, "Opacity")?.submenu)
         opacity.performActionForItem(at: opacity.indexOfItem(withTitle: "40 %"))
