@@ -5,6 +5,7 @@
 Initial release.
 
 - Floating pin on every display, or a single pin on the display you drag it to; visible over full-screen apps, never steals focus
+- Three pin sizes: Mini (just the time), Compact (time and ring) and Regular (ring, round and hover controls); opacity 40–100 %
 - Menu bar chip with a popover for start, pause, restart, skip, show pins and Settings; menu-bar-only mode
 - Focus, short break, long break and rounds per set, all adjustable
 - Three bundled sounds (bell, chime, singing bowl) and a soft tick through the last five or ten seconds

@@ -2,8 +2,10 @@ import AppKit
 import Combine
 import Foundation
 
-/// Pin size options (FR-10). Point sizes live in `PinSize.dimensions` (PinView.swift).
+/// Pin size options (FR-10, #88), smallest first. Point sizes live in `PinSize.dimensions` (PinView.swift).
 enum PinSize: String, Codable, CaseIterable, Sendable {
+    /// The time only: no ring, no subtitle, no hover controls.
+    case mini
     case compact
     case regular
 }

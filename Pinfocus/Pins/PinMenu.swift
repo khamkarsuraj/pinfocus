@@ -172,6 +172,7 @@ private extension NSMenu {
 extension PinSize {
     var menuTitle: String {
         switch self {
+        case .mini: "Mini"
         case .compact: "Compact"
         case .regular: "Regular"
         }

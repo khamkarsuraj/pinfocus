@@ -182,6 +182,10 @@ struct PinWindowControllerTests {
         #expect(allCompact)
         #expect(allResized)
         #expect(controller.panels.count == 2)
+
+        settings.pinSize = .mini
+        let allMini = controller.panels.values.allSatisfy { $0.pinSize == .mini && $0.frame.size == PinSize.mini.dimensions }
+        #expect(allMini && controller.panels.count == 2)
         controller.stop()
     }
 
