@@ -1,9 +1,10 @@
 import AppKit
 
-/// The pin's right-click menu (Screens › Pin item 4) and the actions behind it.
+/// The pin's right-click menu (Screens › Pin item 4, #13): the size choices and Opacity, nothing else.
+/// Show on all displays, Hide pins and Settings… moved out to the popover and Settings › Pins.
 ///
 /// The menu is built fresh every time it opens, so checkmarks always reflect the current settings.
-/// None of the items activate the app except "Settings…", which needs a normal window in front.
+/// None of the items activate the app. `showSettingsWindow` lives here for the popover and the chip's menu.
 @MainActor
 final class PinMenu: NSObject {
     static let opacityChoices: [Double] = [0.4, 0.6, 0.8, 1.0]
@@ -18,11 +19,6 @@ final class PinMenu: NSObject {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        let allDisplays = item("Show on all displays", #selector(toggleAllDisplays))
-        allDisplays.state = settings.showOnAllDisplays ? .on : .off
-        menu.addItem(allDisplays)
-
-        menu.addItem(.separator())
         for size in PinSize.allCases {
             let sizeItem = item(size.menuTitle, #selector(selectSize(_:)))
             sizeItem.representedObject = size.rawValue
@@ -30,6 +26,7 @@ final class PinMenu: NSObject {
             menu.addItem(sizeItem)
         }
 
+        menu.addItem(.separator())
         let opacity = item("Opacity", nil)
         let choices = NSMenu(title: "Opacity")
         for value in Self.opacityChoices {
@@ -40,10 +37,6 @@ final class PinMenu: NSObject {
         }
         opacity.submenu = choices
         menu.addItem(opacity)
-
-        menu.addItem(.separator())
-        menu.addItem(item("Hide pins", #selector(hidePins)))
-        menu.addItem(item("Settings…", #selector(openSettings)))
         return menu
     }
 
@@ -59,10 +52,6 @@ final class PinMenu: NSObject {
 
     // MARK: Actions
 
-    @objc private func toggleAllDisplays() {
-        settings.showOnAllDisplays.toggle()
-    }
-
     @objc private func selectSize(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let size = PinSize(rawValue: raw) else { return }
         settings.pinSize = size
@@ -71,14 +60,6 @@ final class PinMenu: NSObject {
     @objc private func selectOpacity(_ sender: NSMenuItem) {
         guard let value = sender.representedObject as? Double else { return }
         settings.pinOpacity = value
-    }
-
-    @objc private func hidePins() {
-        settings.pinsVisible = false
-    }
-
-    @objc private func openSettings() {
-        Self.showSettingsWindow()
     }
 
     /// The one intentional activation: the Settings scene is a normal window and needs the app in front.

@@ -38,8 +38,9 @@ struct PinDisplay: Equatable, Sendable {
 /// until it is moved, and while that display is disconnected, it is on whichever display carries the
 /// menu bar. With all displays on, each pin stays on its own display. On mouse-up a pin is clamped inside
 /// its display's `visibleFrame` and its position is saved as a fraction of that frame (see
-/// `PinPlacement`). Right-click or Control-click opens `PinMenu`; "Hide pins" there flips `pinsVisible`,
-/// which this controller follows like every other setting. Menu-bar-only mode (FR-20) hides the pins the
+/// `PinPlacement`). Right-click or Control-click opens `PinMenu` (size and opacity only). The popover's
+/// "Show pins" toggle flips `pinsVisible`, which this controller follows like every other setting.
+/// Menu-bar-only mode (FR-20) hides the pins the
 /// same way without touching `pinsVisible`, so turning it off restores them.
 @MainActor
 final class PinWindowController {
