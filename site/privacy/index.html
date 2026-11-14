@@ -20,20 +20,23 @@
 <body>
 <main>
   <h1>Pinfocus privacy policy</h1>
-  <p class="date">Effective 7 November 2026</p>
+  <p class="date">Effective 14 November 2026</p>
 
   <h2>Summary</h2>
-  <p>Pinfocus collects no data. It has no account, no analytics, no advertising and no network code. Nothing you do in the app leaves your Mac.</p>
+  <p>Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac. The Mac App Store version has no network code at all; the version downloaded from this site connects to the internet for one purpose, checking for updates, described below.</p>
 
   <h2>What the app stores</h2>
   <p>Pinfocus keeps its settings in the app's own sandboxed preferences on your Mac: timer lengths, pin positions, sound choices, appearance options, whether onboarding has been completed, and the three onboarding answers (phone pickups per hour, minutes per pickup, working hours per day). These are used only to run the app and are never transmitted. Deleting the app's container (<code>~/Library/Containers/app.pinfocus.mac</code>) removes them.</p>
 
   <h2>What the app does not do</h2>
   <ul>
-    <li>It makes no network requests. The app has no networking code and no network entitlement, so the system sandbox would block one.</li>
-    <li>It includes no third-party software development kits.</li>
+    <li>The Mac App Store version makes no network requests. It has no networking code and no network entitlement, so the system sandbox would block one.</li>
+    <li>It includes no analytics, advertising or tracking software development kits.</li>
     <li>It does not read your clipboard, files, contacts, calendar, location, camera or microphone, and asks for no permissions.</li>
   </ul>
+
+  <h2>Update checks in the direct download</h2>
+  <p>The version of Pinfocus downloaded from this site (not the Mac App Store version) checks for updates once a day, using the open-source <a href="https://sparkle-project.org">Sparkle</a> framework. It requests one file, the list of releases, from <code>khamkarsuraj.github.io</code>, and downloads a new version from GitHub when you choose to install it. The request carries nothing about you or your settings; as with any web request, the server (GitHub Pages) sees your IP address and the app's name and version. No system profile is sent. This is the only third-party code in the app and the only network access it has.</p>
 
   <h2>Apple and TestFlight</h2>
   <p>If you install Pinfocus from the Mac App Store or TestFlight, Apple may share aggregated, anonymised crash reports and usage statistics with the developer under Apple's own terms, and only if you have opted in to sharing analytics with developers in System Settings. The developer does not add any of its own reporting.</p>

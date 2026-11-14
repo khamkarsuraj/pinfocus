@@ -24,6 +24,7 @@ playground.xcworkspace
 .swiftpm/
 Package.resolved
 !Pinfocus.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+!PinfocusDirect.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # Fastlane / CI
 fastlane/report.xml

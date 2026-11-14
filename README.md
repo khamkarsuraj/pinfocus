@@ -25,6 +25,25 @@ minimal menu. “Menu bar only” in Settings › General hides the pins and the
 main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance
 and Sounds tabs; every change applies live.
 
+### Direct-download build
+
+`PinfocusDirect.xcodeproj` builds the same sources as the copy distributed outside the Mac App Store.
+It differs in three ways, all kept out of `Pinfocus.xcodeproj`:
+
+- the `DIRECT_DISTRIBUTION` compilation condition, which compiles in `UpdateController` and the
+  “Check for Updates…” item in the chip's menu
+- [Sparkle](https://sparkle-project.org) as a Swift package, checking the appcast once a day
+  (`Direct/Info.plist`)
+- `Direct/PinfocusDirect.entitlements`: the sandbox plus outbound network access for those checks
+
+```sh
+xcodebuild -project PinfocusDirect.xcodeproj -scheme PinfocusDirect -destination 'platform=macOS' build
+```
+
+Before the first release, set `SPARKLE_PUBLIC_ED_KEY` in the project to the public key printed by
+Sparkle's `generate_keys`; the updater refuses to start without it. The appcast is expected at
+`https://khamkarsuraj.github.io/pinfocus/appcast.xml` (`SPARKLE_FEED_URL`).
+
 ## Tests
 
 ```sh

@@ -15,6 +15,19 @@ struct StatusMenuTests {
         #expect(menu.items.allSatisfy { $0.keyEquivalent.isEmpty })
     }
 
+    @Test func directBuildAddsCheckForUpdatesAboveSettings() {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        var checks = 0
+        // Kept alive: menu items hold their target weakly.
+        let statusMenu = StatusMenu(engine: engine, checkForUpdates: { checks += 1 })
+        let menu = statusMenu.makeMenu()
+        #expect(titles(menu) == ["Start focus", "Skip", "Restart", "-", "Check for Updates…", "Settings…", "Quit Pinfocus"])
+        #expect(menu.items.allSatisfy { $0.keyEquivalent.isEmpty })
+
+        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Check for Updates…"))
+        #expect(checks == 1)
+    }
+
     @Test func firstItemReflectsTheTimerState() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let statusMenu = StatusMenu(engine: engine)
