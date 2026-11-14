@@ -104,6 +104,9 @@ activates the app and is hidden from the window cycle. To test it over a full-sc
 timer from the menu bar chip's popover, then put Safari into full screen (green button). The pin stays
 visible in the corner; clicking it does not leave full screen. "Show pins" in the popover hides it.
 
+"Check for Updates…" in Settings › General opens the App Store's Updates page
+(`macappstore://showUpdatesPage`); the app has no update mechanism of its own.
+
 Launch at login uses `SMAppService.mainApp` (System Settings › General › Login Items lists
 "Pinfocus"). Sounds play through `AVAudioPlayer` from bundled files. The app is sandboxed with no
 entitlements beyond the sandbox itself and makes no network requests.

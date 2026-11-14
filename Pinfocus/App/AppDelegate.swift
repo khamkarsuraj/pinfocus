@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     /// Direct-download build only: Sparkle's daily update check.
     let updates = UpdateController()
     #endif
+    /// Settings › General "Software updates": Sparkle in the direct build, the App Store otherwise.
+    let softwareUpdates: SoftwareUpdates
     /// What a click on the Dock icon brings forward, or opens when nothing is up. Replaced in tests, which
     /// share the host app's windows with every other suite.
     var frontWindow: @MainActor () -> NSWindow? = ActivationHelper.frontWindow
@@ -32,6 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         soundPlayer = SoundPlayer(engine: engine, settings: settings)
         pointerCountdown = PointerCountdownController(engine: engine, settings: settings)
         launchAtLogin = LaunchAtLoginController(settings: settings)
+        #if DIRECT_DISTRIBUTION
+        softwareUpdates = updates.makeSoftwareUpdates()
+        #else
+        softwareUpdates = .appStore()
+        #endif
         super.init()
         onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions(
             placeFirstPin: { [weak self] in self?.startPins() },
@@ -52,8 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
         // The chip first: it is the always-available surface (NFR Startup).
         #if DIRECT_DISTRIBUTION
-        let menuBar = MenuBarController(engine: engine, settings: settings, checkForUpdates: { [updates] in
-            updates.checkForUpdates()
+        let menuBar = MenuBarController(engine: engine, settings: settings, checkForUpdates: { [softwareUpdates] in
+            softwareUpdates.check()
         })
         #else
         let menuBar = MenuBarController(engine: engine, settings: settings)
@@ -77,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         soundPlayer.start()
         pointerCountdown.start()
         launchAtLogin.start()
+        softwareUpdates.start()
         #if DIRECT_DISTRIBUTION
         // Last, so the network request never competes with the first paint.
         updates.start()

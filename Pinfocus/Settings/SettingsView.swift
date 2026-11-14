@@ -116,6 +116,7 @@ struct GeneralSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var launchAtLogin: LaunchAtLoginController
     @EnvironmentObject private var onboarding: OnboardingController
+    @EnvironmentObject private var updates: SoftwareUpdates
 
     var body: some View {
         Form {
@@ -145,6 +146,28 @@ struct GeneralSettingsView: View {
                     Text("Hides pins and the Dock icon. Just the chip.")
                 }
             }
+            // #94: one row in both builds. The App Store build opens the App Store; the direct build checks
+            // through Sparkle and can turn its daily background check off.
+            Section {
+                LabeledContent {
+                    Button("Check for Updates…", action: updates.check)
+                        .accessibilityHint(
+                            updates.channel == .appStore
+                                ? "Opens the Updates page in the App Store"
+                                : "Checks the Pinfocus website for a newer version"
+                        )
+                } label: {
+                    Text("Software updates")
+                    Text(updatesSubtitle)
+                }
+                if updates.channel == .direct {
+                    Toggle(isOn: $updates.checksAutomatically) {
+                        Text("Check automatically")
+                        Text("Once a day, in the background. You choose whether to install.")
+                    }
+                    .accessibilityHint("Turns the daily update check off or on")
+                }
+            }
             Section {
                 LabeledContent {
                     Button("Run again…", action: onboarding.present)
@@ -158,7 +181,23 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear(perform: launchAtLogin.refresh)
+        .onAppear {
+            launchAtLogin.refresh()
+            updates.refresh()
+        }
+    }
+
+    private var updatesSubtitle: String {
+        switch updates.channel {
+        case .appStore:
+            "Delivered by the Mac App Store."
+        case .direct:
+            if let date = updates.lastChecked {
+                "Last checked \(date.formatted(.relative(presentation: .named)))."
+            } else {
+                "Not checked yet."
+            }
+        }
     }
 
     /// The system's answer, not the cached setting: see `LaunchAtLoginController`.
