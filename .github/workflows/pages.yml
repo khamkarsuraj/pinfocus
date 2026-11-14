@@ -1,10 +1,15 @@
 name: Pages
 
-# Publishes `site/` (the landing page and the privacy policy the App Store listing links to).
+# Publishes `site/` (the landing page, the privacy policy the App Store listing links to, and the Sparkle
+# appcast). The appcast is not in the repo: it is taken from the latest GitHub Release, which the Release
+# workflow publishes, so this also runs after every successful Release.
 on:
   push:
     branches: [main]
     paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,12 +24,22 @@ concurrency:
 jobs:
   deploy:
     name: Deploy site
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - name: Add the appcast from the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download --pattern appcast.xml --dir site 2>/dev/null; then
+            echo "Serving the appcast from $(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')."
+          else
+            echo "No release with an appcast yet; the feed URL will 404 until the first direct release."
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
