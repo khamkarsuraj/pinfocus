@@ -75,23 +75,24 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 ## Performance
 
 Targets from the PRD, measured on a Release build with `Tools/measure_performance.sh` (CPU, memory,
-size, launch) and `Tools/measure_timer_accuracy.py` (drift). Numbers from 2026-11-07, build at the
-M6 merge:
+size, launch) and `Tools/measure_timer_accuracy.py` (drift). Numbers from 2026-11-14 on an Apple M3 Pro
+(one display), macOS 26.6.2:
 
-| Target | Measured | Machine |
+| Target | Measured | Pass |
 | --- | --- | --- |
-| CPU under 1 % average with a pin visible and the timer running | **1.3 %** over 5 min (0.0 % while paused or idle); see #63 | Apple M3 Pro, macOS 26.6.2 |
-| Memory under 60 MB with pins on 3 displays | 22–34 MB physical footprint with 1 display (3 displays not yet measured) | Apple M3 Pro, macOS 26.6.2 |
-| App size under 25 MB | 4.8 MB on disk, 1.4 MB zipped (Universal) | — |
-| Chip visible within 1 s of launch | 805 ms cold, 242 ms warm (Release) | Apple M3 Pro, macOS 26.6.2 |
-| Drift under 1 s per hour | not yet measured (`Tools/measure_timer_accuracy.py`, a 60-minute run; see #33) | Apple M3 Pro, macOS 26.6.2 |
+| CPU under 1 % average with a pin visible and the timer running | **1.16 %** over 10 min with one regular pin, after the popover had been opened and closed (0.0 % while paused or idle); see #63 | No, 1.1–1.2 % |
+| Memory under 60 MB with pins on 3 displays | 35 MB physical footprint, flat from minute 5 to minute 60 of a focus phase; Leaks shows nothing from the app (1 display; 3 displays not measured) | Yes (1 display) |
+| App size under 25 MB | 7.1 MB on disk, 3.0 MB zipped (Universal); 4.5 MB / 2.4 MB for the arm64 slice the App Store delivers | Yes |
+| Chip visible within 1 s of launch | 541–548 ms on the first launch after a build, 180–206 ms warm (Release) | Yes |
+| Drift under 1 s per hour | **0.0 s** over a 60-minute focus phase (3600.0 s on the wall clock, polled at 0.25 s) | Yes |
 
 Remaining time is computed from the phase's end date on every tick, never from counted ticks, so a
 late or missed tick (sleep, heavy load) cannot accumulate drift; `TimerEngineTests` cover sleep/wake
-and clock jumps with a manual clock. The CPU figure is the one miss: the whole cost is the once-a-second
-redraw of the pin and the menu bar chip (a Time Profiler trace is on #33), tracked in #63. Still to
-measure: an M1 MacBook Air and a 2018 Intel MacBook Pro for the launch target, and a 3-display Mac
-for memory.
+and clock jumps with a manual clock. The CPU cost is the once-a-second redraw of the pin and the menu
+bar chip, about 10 ms per tick (Time Profiler traces are on #33 and #63). Opening the popover once
+used to add a `PopoverView` pass to every later tick, 1.1 % → 1.8 %, until the popover was released
+on close. Still to measure elsewhere: an M1 MacBook Air and a 2018 Intel MacBook Pro for the launch
+target, and a 3-display Mac for memory.
 
 ## License
 

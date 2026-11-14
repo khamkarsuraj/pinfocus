@@ -152,8 +152,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     private func showPopover() {
         guard let button = statusItem?.button else { return }
-        let popover = self.popover ?? makePopover()
-        self.popover = popover
+        let popover = preparePopover()
         // Key events only reach the popover while the app is active and its window is key;
         // `popoverDidClose` hands activation back to the app the user came from.
         ActivationHelper.shared.activate()
@@ -217,6 +216,14 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         popover.performClose(nil)
     }
 
+    /// The popover to show: the current one, or a new one after a close has released it.
+    @discardableResult
+    func preparePopover() -> NSPopover {
+        let popover = self.popover ?? makePopover()
+        self.popover = popover
+        return popover
+    }
+
     private func makePopover() -> NSPopover {
         let popover = NSPopover()
         popover.behavior = .transient
@@ -234,6 +241,17 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         MainActor.assumeIsolated {
             removeOutsideClickMonitors()
             ActivationHelper.shared.yieldIfIdle()
+            releasePopoverAfterClose()
+        }
+    }
+
+    /// Drops the closed popover once AppKit is done with it; the next show builds a fresh one. Its SwiftUI
+    /// content follows the engine for as long as it exists, so a kept popover costs a `PopoverView` body
+    /// and layout pass on every tick with nothing on screen: 1.1 % CPU became 1.8 % after one open (#33).
+    private func releasePopoverAfterClose() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let popover, !popover.isShown else { return }
+            self.popover = nil
         }
     }
 }

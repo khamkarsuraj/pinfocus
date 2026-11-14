@@ -7,11 +7,14 @@
 # The script launches the app, waits for the chip's VoiceOver value to leave "Idle" (start the timer
 # from the pin or the popover), then samples the process every 10 s. Average CPU is CPU time consumed
 # divided by wall time, so it is not sensitive to sampling. Quit the app yourself afterwards.
+#
+# Nothing else should query the chip while it samples: accessibility reads are answered on the app's main
+# thread and show up as its CPU. `Tools/measure_timer_accuracy.py` only polls at the start and the end of
+# the phase for that reason, so the two can share one run.
 set -euo pipefail
 
 app=${1:?usage: measure_performance.sh Pinfocus.app [minutes]}
 minutes=${2:-10}
-bundle_id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
 seconds=$((minutes * 60))
 
 scratch=$(mktemp -d)
@@ -20,21 +23,26 @@ bundle_kb=$(du -sk "$app" | cut -f1)
 zip_kb=$(du -k "$scratch/app.zip" | cut -f1)
 rm -rf "$scratch"
 
-if pgrep -xq Pinfocus; then
-  echo "Pinfocus is already running; quit it first." >&2
-  exit 1
+# Another copy (say, a Debug build under Xcode) may stay running: every reading below is per process, and
+# the chip is read from the launched process by pid. The menu bar then shows two chips, so start the timer
+# on the right one (the Release pin is the one that appeared last).
+before=$(pgrep -x Pinfocus || true)
+if [[ -n "$before" ]]; then
+  echo "Note: Pinfocus is already running (pid $before); measuring the new copy only." >&2
 fi
 
 launched_at=$(date +"%Y-%m-%d %H:%M:%S")  # local time, which is what `log show --start` expects
 # Extra arguments (for example `-pins.size regular`) are read by UserDefaults' argument domain and never persisted.
 open -n "$app" ${PINFOCUS_ARGS:+--args $PINFOCUS_ARGS}
 sleep 4
-pid=$(pgrep -x Pinfocus | head -1)
-chip_ms=$(/usr/bin/log show --predicate 'subsystem == "app.pinfocus.mac" AND category == "MenuBar"' --info \
+pid=$(comm -13 <(echo "$before" | sort) <(pgrep -x Pinfocus | sort) | head -1)
+[[ -n "$pid" ]] || { echo "Pinfocus did not launch." >&2; exit 1; }
+chip_ms=$(/usr/bin/log show --predicate "subsystem == \"app.pinfocus.mac\" AND category == \"MenuBar\" AND processID == $pid" --info \
   --start "$launched_at" 2>/dev/null | grep -o 'Chip shown [0-9]* ms' | head -1 | grep -o '[0-9]*' || true)
+echo "Launched pid $pid."
 
 chip_value() {
-  osascript -e 'tell application "System Events" to tell process "Pinfocus" to get value of menu bar item 1 of menu bar 2' 2>/dev/null || true
+  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get value of menu bar item 1 of menu bar 2" 2>/dev/null || true
 }
 
 echo "Waiting for the timer to start (chip: $(chip_value))..."
