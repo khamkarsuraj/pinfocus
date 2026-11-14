@@ -9,6 +9,7 @@ extension SettingsTab {
         case .pins: "Pins"
         case .appearance: "Appearance"
         case .sounds: "Sounds"
+        case .about: "About"
         }
     }
 
@@ -20,6 +21,7 @@ extension SettingsTab {
         case .pins: "pin.fill"
         case .appearance: "circle.lefthalf.filled"
         case .sounds: "speaker.wave.2.fill"
+        case .about: "info.circle.fill"
         }
     }
 
@@ -31,6 +33,7 @@ extension SettingsTab {
         case .pins: .blue
         case .appearance: .purple
         case .sounds: .pink
+        case .about: .indigo
         }
     }
 }
@@ -40,13 +43,15 @@ struct SettingsSection: Identifiable, Equatable {
     let title: String?
     let tabs: [SettingsTab]
 
-    var id: String { title ?? "" }
+    var id: String { title ?? tabs.map(\.rawValue).joined(separator: "+") }
 
-    /// The sidebar from top to bottom. Every pane appears exactly once.
+    /// The sidebar from top to bottom. Every pane appears exactly once. General stands alone at the top,
+    /// as in System Settings; the rest sit under a header.
     static let sidebar: [SettingsSection] = [
         SettingsSection(title: nil, tabs: [.general]),
         SettingsSection(title: "Focus", tabs: [.timer, .sounds]),
         SettingsSection(title: "On screen", tabs: [.pins, .appearance]),
+        SettingsSection(title: "App", tabs: [.about]),
     ]
 }
 
