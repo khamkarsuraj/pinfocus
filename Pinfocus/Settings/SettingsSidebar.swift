@@ -45,13 +45,13 @@ struct SettingsSection: Identifiable, Equatable {
 
     var id: String { title ?? tabs.map(\.rawValue).joined(separator: "+") }
 
-    /// The sidebar from top to bottom. Every pane appears exactly once. General and About stand alone at
-    /// the top and bottom, as in System Settings.
+    /// The sidebar from top to bottom. Every pane appears exactly once. General stands alone at the top,
+    /// as in System Settings; the rest sit under a header.
     static let sidebar: [SettingsSection] = [
         SettingsSection(title: nil, tabs: [.general]),
         SettingsSection(title: "Focus", tabs: [.timer, .sounds]),
         SettingsSection(title: "On screen", tabs: [.pins, .appearance]),
-        SettingsSection(title: nil, tabs: [.about]),
+        SettingsSection(title: "App", tabs: [.about]),
     ]
 }
 
