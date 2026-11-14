@@ -288,7 +288,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.mac;
 				PRODUCT_NAME = Pinfocus;
 				SPARKLE_FEED_URL = "https://khamkarsuraj.github.io/pinfocus/appcast.xml";
-				SPARKLE_PUBLIC_ED_KEY = "";
+				SPARKLE_PUBLIC_ED_KEY = "NwUzBLc8lU2GavKWKdnGJqwB/PEToQyQS9N/+U9fNC0=";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DIRECT_DISTRIBUTION";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -324,7 +324,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.mac;
 				PRODUCT_NAME = Pinfocus;
 				SPARKLE_FEED_URL = "https://khamkarsuraj.github.io/pinfocus/appcast.xml";
-				SPARKLE_PUBLIC_ED_KEY = "";
+				SPARKLE_PUBLIC_ED_KEY = "NwUzBLc8lU2GavKWKdnGJqwB/PEToQyQS9N/+U9fNC0=";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DIRECT_DISTRIBUTION";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
