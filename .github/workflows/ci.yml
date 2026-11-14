@@ -45,3 +45,22 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build test \
           | xcbeautify --renderer github-actions
+
+      # The direct-download build shares every source file but adds Sparkle and DIRECT_DISTRIBUTION,
+      # so it is compiled here to keep the update code from rotting. It has no tests of its own.
+      - name: Build the direct-download variant
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project PinfocusDirect.xcodeproj \
+            -scheme PinfocusDirect \
+            -destination 'platform=macOS' \
+            -configuration Debug \
+            -skipPackagePluginValidation \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            build \
+          | xcbeautify --renderer github-actions

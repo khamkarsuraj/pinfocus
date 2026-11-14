@@ -2,15 +2,22 @@ import AppKit
 
 /// The chip's right-click menu: a minimal fallback for the popover (Start/Pause, Skip, Restart, Settings…, Quit).
 ///
-/// Built fresh every time it opens so the first item reflects the timer state.
+/// Built fresh every time it opens so the first item reflects the timer state. The direct-download build
+/// passes `checkForUpdates`, which adds "Check for Updates…" above Settings; the App Store build does not.
 @MainActor
 final class StatusMenu: NSObject {
     private let engine: TimerEngine
     private let openSettings: @MainActor () -> Void
+    private let checkForUpdates: (@MainActor () -> Void)?
 
-    init(engine: TimerEngine, openSettings: @escaping @MainActor () -> Void = PinMenu.showSettingsWindow) {
+    init(
+        engine: TimerEngine,
+        openSettings: @escaping @MainActor () -> Void = PinMenu.showSettingsWindow,
+        checkForUpdates: (@MainActor () -> Void)? = nil
+    ) {
         self.engine = engine
         self.openSettings = openSettings
+        self.checkForUpdates = checkForUpdates
     }
 
     func makeMenu() -> NSMenu {
@@ -20,6 +27,9 @@ final class StatusMenu: NSObject {
         menu.addItem(item("Skip", #selector(skip)))
         menu.addItem(item("Restart", #selector(restart)))
         menu.addItem(.separator())
+        if checkForUpdates != nil {
+            menu.addItem(item("Check for Updates…", #selector(checkForUpdatesNow)))
+        }
         menu.addItem(item("Settings…", #selector(showSettings)))
         menu.addItem(item("Quit Pinfocus", #selector(quit)))
         return menu
@@ -53,6 +63,10 @@ final class StatusMenu: NSObject {
 
     @objc private func restart() {
         engine.restart()
+    }
+
+    @objc private func checkForUpdatesNow() {
+        checkForUpdates?()
     }
 
     @objc private func showSettings() {

@@ -86,6 +86,10 @@ no network code. Verified for 1.0 by:
 - No third-party packages (`Package.resolved` is empty since the shortcuts package was removed)
 - The sandbox entitlements contain neither `network.client` nor `network.server`
 
+All of the above is about the App Store build (`Pinfocus.xcodeproj`). The direct-download build is a
+separate project (`PinfocusDirect.xcodeproj`) that adds Sparkle and `network.client` for update
+checks; none of it is compiled into or linked with the build submitted here.
+
 The only data stored is `UserDefaults` in the app's sandbox container: timer lengths, pin
 positions, sound choices, appearance, and the three onboarding answers.
 

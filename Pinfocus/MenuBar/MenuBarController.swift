@@ -29,10 +29,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private(set) var outsideClickMonitors: [Any] = []
     private var cancellables = Set<AnyCancellable>()
 
-    init(engine: TimerEngine, settings: SettingsStore) {
+    init(engine: TimerEngine, settings: SettingsStore, checkForUpdates: (@MainActor () -> Void)? = nil) {
         self.engine = engine
         self.settings = settings
-        statusMenu = StatusMenu(engine: engine)
+        statusMenu = StatusMenu(engine: engine, checkForUpdates: checkForUpdates)
         super.init()
     }
 

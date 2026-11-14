@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let soundPlayer: SoundPlayer
     let pointerCountdown: PointerCountdownController
     let launchAtLogin: LaunchAtLoginController
+    #if DIRECT_DISTRIBUTION
+    /// Direct-download build only: Sparkle's daily update check.
+    let updates = UpdateController()
+    #endif
     /// What a click on the Dock icon brings forward, or opens when nothing is up. Replaced in tests, which
     /// share the host app's windows with every other suite.
     var frontWindow: @MainActor () -> NSWindow? = ActivationHelper.frontWindow
@@ -47,7 +51,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         MenuShortcuts.keepMainMenuBare()
 
         // The chip first: it is the always-available surface (NFR Startup).
+        #if DIRECT_DISTRIBUTION
+        let menuBar = MenuBarController(engine: engine, settings: settings, checkForUpdates: { [updates] in
+            updates.checkForUpdates()
+        })
+        #else
         let menuBar = MenuBarController(engine: engine, settings: settings)
+        #endif
         menuBarController = menuBar
         menuBar.start()
 
@@ -67,6 +77,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         soundPlayer.start()
         pointerCountdown.start()
         launchAtLogin.start()
+        #if DIRECT_DISTRIBUTION
+        // Last, so the network request never competes with the first paint.
+        updates.start()
+        #endif
 
         // A new system accent (System Settings › Appearance) re-tints the pins and the popover live.
         NotificationCenter.default.publisher(for: NSColor.systemColorsDidChangeNotification)
