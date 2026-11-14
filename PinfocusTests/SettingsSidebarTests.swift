@@ -8,6 +8,7 @@ struct SettingsSidebarTests {
         #expect(listed.count == SettingsTab.allCases.count)
         #expect(Set(listed) == Set(SettingsTab.allCases))
         #expect(listed.first == .general, "General comes first, as in System Settings")
+        #expect(listed.last == .about, "About comes last")
         #expect(Set(SettingsSection.sidebar.map(\.id)).count == SettingsSection.sidebar.count, "Section ids are unique")
     }
 

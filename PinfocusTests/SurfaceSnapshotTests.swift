@@ -102,7 +102,7 @@ struct SurfaceSnapshotTests {
             try snap("settings-\(tab.rawValue)", view)
         }
 
-        #expect(count == 2 * (8 + 2 + 5 + 5 + 5))
+        #expect(count == 2 * (8 + 2 + 5 + 5 + 6))
     }
 
     /// Draws `view` at its fitting size on the window background in the given appearance and writes a PNG.

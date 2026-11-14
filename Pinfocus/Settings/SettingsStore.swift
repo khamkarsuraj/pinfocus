@@ -32,6 +32,7 @@ enum SettingsTab: String, Codable, CaseIterable, Sendable {
     case pins
     case appearance
     case sounds
+    case about
 }
 
 /// Identifier of a display, from `NSScreen`'s `NSScreenNumber` device description key.

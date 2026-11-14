@@ -22,8 +22,8 @@ xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=m
 On launch the app shows a chip in the menu bar and a floating pin on every display. With “All
 displays” off there is one pin, on the menu bar display until you drag it to another one. Click the chip for the popover; right-click it for a
 minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
-main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance
-and Sounds tabs; every change applies live.
+main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance,
+Sounds and About tabs; every change applies live.
 
 ### Direct-download build
 
@@ -32,7 +32,7 @@ It differs in three ways, all kept out of `Pinfocus.xcodeproj`:
 
 - the `DIRECT_DISTRIBUTION` compilation condition, which compiles in `UpdateController`, the
   “Check for Updates…” item in the chip's menu, and the “Check automatically” toggle in Settings ›
-  General (in the App Store build, “Check for Updates…” there opens the App Store's Updates page)
+  About (in the App Store build, “Check for Updates…” there opens the App Store's Updates page)
 - [Sparkle](https://sparkle-project.org) as a Swift package, checking the appcast once a day
   (`Direct/Info.plist`)
 - `Direct/PinfocusDirect.entitlements`: the sandbox plus outbound network access for those checks

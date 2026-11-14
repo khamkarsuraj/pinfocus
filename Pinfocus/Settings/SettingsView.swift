@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Settings window (Screens › Settings, #22, #73), laid out like System Settings: a sidebar of panes
-/// (General; Timer and Sounds; Pins and Appearance) beside the selected one, whose title sits in the
+/// (General; Timer and Sounds; Pins and Appearance; About) beside the selected one, whose title sits in the
 /// toolbar with back and forward arrows. On macOS 26 the sidebar floats as Liquid Glass and the arrows use
 /// the glass style; earlier versions draw the same layout on the sidebar material. There is no Shortcuts
 /// pane, since the app has no shortcuts. Every control is bound to `SettingsStore` and applies live; there
@@ -78,6 +78,7 @@ struct SettingsPane: View {
         case .pins: PinsSettingsView()
         case .appearance: AppearanceSettingsView()
         case .sounds: SoundsSettingsView()
+        case .about: AboutSettingsView()
         }
     }
 }
@@ -112,11 +113,10 @@ private extension View {
     }
 }
 
+/// Launch at login, Dock icon, menu bar only: how the app sits in the system. Nothing else (#94).
 struct GeneralSettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var launchAtLogin: LaunchAtLoginController
-    @EnvironmentObject private var onboarding: OnboardingController
-    @EnvironmentObject private var updates: SoftwareUpdates
 
     var body: some View {
         Form {
@@ -146,7 +146,25 @@ struct GeneralSettingsView: View {
                     Text("Hides pins and the Dock icon. Just the chip.")
                 }
             }
-            // #94: one row in both builds. The App Store build opens the App Store; the direct build checks
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: launchAtLogin.refresh)
+    }
+
+    /// The system's answer, not the cached setting: see `LaunchAtLoginController`.
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
+    }
+}
+
+/// Software updates, onboarding again, and the version line: the app's housekeeping (#94).
+struct AboutSettingsView: View {
+    @EnvironmentObject private var onboarding: OnboardingController
+    @EnvironmentObject private var updates: SoftwareUpdates
+
+    var body: some View {
+        Form {
+            // One row in both builds. The App Store build opens the App Store; the direct build checks
             // through Sparkle and can turn its daily background check off.
             Section {
                 LabeledContent {
@@ -181,10 +199,7 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear {
-            launchAtLogin.refresh()
-            updates.refresh()
-        }
+        .onAppear(perform: updates.refresh)
     }
 
     private var updatesSubtitle: String {
@@ -198,11 +213,6 @@ struct GeneralSettingsView: View {
                 "Not checked yet."
             }
         }
-    }
-
-    /// The system's answer, not the cached setting: see `LaunchAtLoginController`.
-    private var launchAtLoginBinding: Binding<Bool> {
-        Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
     }
 
     static let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
