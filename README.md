@@ -30,8 +30,9 @@ and Sounds tabs; every change applies live.
 `PinfocusDirect.xcodeproj` builds the same sources as the copy distributed outside the Mac App Store.
 It differs in three ways, all kept out of `Pinfocus.xcodeproj`:
 
-- the `DIRECT_DISTRIBUTION` compilation condition, which compiles in `UpdateController` and the
-  “Check for Updates…” item in the chip's menu
+- the `DIRECT_DISTRIBUTION` compilation condition, which compiles in `UpdateController`, the
+  “Check for Updates…” item in the chip's menu, and the “Check automatically” toggle in Settings ›
+  General (in the App Store build, “Check for Updates…” there opens the App Store's Updates page)
 - [Sparkle](https://sparkle-project.org) as a Swift package, checking the appcast once a day
   (`Direct/Info.plist`)
 - `Direct/PinfocusDirect.entitlements`: the sandbox plus outbound network access for those checks

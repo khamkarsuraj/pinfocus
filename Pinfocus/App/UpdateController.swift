@@ -7,7 +7,8 @@ import Sparkle
 ///
 /// The schedule lives in `Direct/Info.plist`: automatic checks are on from the first launch and run once
 /// a day, including shortly after launch when the last check is more than a day old. Sparkle shows its
-/// own window when there is an update, where it can be installed, postponed or skipped.
+/// own window when there is an update, where it can be installed, postponed or skipped. Settings › General
+/// can turn the daily check off (`SoftwareUpdates`); Sparkle keeps that choice in `UserDefaults`.
 @MainActor
 final class UpdateController {
     private let controller = SPUStandardUpdaterController(
@@ -21,9 +22,21 @@ final class UpdateController {
         controller.startUpdater()
     }
 
-    /// "Check for Updates…" in the chip's menu: checks now and always reports the result.
+    /// "Check for Updates…": checks now and always reports the result, including "You're up to date".
     func checkForUpdates() {
         controller.checkForUpdates(nil)
+    }
+
+    /// The Settings row, reading and writing Sparkle's own state so the toggle survives a relaunch.
+    func makeSoftwareUpdates() -> SoftwareUpdates {
+        let updater = controller.updater
+        return SoftwareUpdates(
+            channel: .direct,
+            checksAutomatically: updater.automaticallyChecksForUpdates,
+            lastChecked: { updater.lastUpdateCheckDate },
+            setAutomaticChecks: { updater.automaticallyChecksForUpdates = $0 },
+            check: { [weak self] in self?.checkForUpdates() }
+        )
     }
 }
 #endif

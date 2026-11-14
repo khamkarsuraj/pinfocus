@@ -98,6 +98,7 @@ struct SurfaceSnapshotTests {
                 .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
                 .environmentObject(settings).environmentObject(engine).environmentObject(player)
                 .environmentObject(launchAtLogin).environmentObject(onboarding)
+                .environmentObject(SoftwareUpdates.appStore { _ in })
             try snap("settings-\(tab.rawValue)", view)
         }
 
