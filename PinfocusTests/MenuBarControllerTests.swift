@@ -154,6 +154,23 @@ struct MenuBarControllerTests {
         #expect(controller.outsideClickMonitors.isEmpty)
     }
 
+    /// A kept popover would keep re-rendering `PopoverView` on every tick while closed (#33).
+    @Test func aClosedPopoverIsReleasedAndTheNextShowBuildsANewOne() async {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        defer { controller.stop() }
+
+        let first = controller.preparePopover()
+        #expect(controller.popover === first)
+        #expect(controller.preparePopover() === first)
+
+        controller.popoverDidClose(Notification(name: NSPopover.didCloseNotification, object: first))
+        await waitUntil { controller.popover == nil }
+        #expect(controller.popover == nil)
+        #expect(controller.preparePopover() !== first)
+    }
+
     /// `location` is in the window's coordinates, or on screen when `windowNumber` names no window.
     private func mouseDown(windowNumber: Int, location: NSPoint = .zero) -> NSEvent? {
         NSEvent.mouseEvent(
