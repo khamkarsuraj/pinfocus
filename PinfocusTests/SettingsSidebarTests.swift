@@ -17,6 +17,12 @@ struct SettingsSidebarTests {
         #expect(NSImage(systemSymbolName: tab.symbol, accessibilityDescription: nil) != nil, "\(tab.symbol) exists")
     }
 
+    @Test func syncHasItsOwnDevicesGroupBeforeApp() {
+        let titles = SettingsSection.sidebar.map(\.title)
+        #expect(titles == [nil, "Focus", "On screen", "Devices", "App"])
+        #expect(SettingsSection.sidebar[3].tabs == [.sync])
+    }
+
     @Test func paneTitlesAreDistinct() {
         #expect(Set(SettingsTab.allCases.map(\.title)).count == SettingsTab.allCases.count)
     }

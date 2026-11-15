@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// The Settings window's tabs, in display order. The last one opened is remembered (#22) in
+/// `SettingsStore.lastSettingsTab`.
+enum SettingsTab: String, Codable, CaseIterable, Sendable {
+    case general
+    case timer
+    case pins
+    case appearance
+    case sounds
+    case sync
+    case about
+}
+
 /// How each pane appears in the Settings sidebar: its title and its coloured icon (Screens › Settings).
 extension SettingsTab {
     var title: String {
@@ -9,6 +21,7 @@ extension SettingsTab {
         case .pins: "Pins"
         case .appearance: "Appearance"
         case .sounds: "Sounds"
+        case .sync: "Sync"
         case .about: "About"
         }
     }
@@ -21,6 +34,7 @@ extension SettingsTab {
         case .pins: "pin.fill"
         case .appearance: "circle.lefthalf.filled"
         case .sounds: "speaker.wave.2.fill"
+        case .sync: "icloud.fill"
         case .about: "info.circle.fill"
         }
     }
@@ -33,6 +47,7 @@ extension SettingsTab {
         case .pins: .blue
         case .appearance: .purple
         case .sounds: .pink
+        case .sync: .cyan
         case .about: .indigo
         }
     }
@@ -51,6 +66,7 @@ struct SettingsSection: Identifiable, Equatable {
         SettingsSection(title: nil, tabs: [.general]),
         SettingsSection(title: "Focus", tabs: [.timer, .sounds]),
         SettingsSection(title: "On screen", tabs: [.pins, .appearance]),
+        SettingsSection(title: "Devices", tabs: [.sync]),
         SettingsSection(title: "App", tabs: [.about]),
     ]
 }

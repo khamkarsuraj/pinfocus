@@ -1,4 +1,5 @@
 import AppKit
+import PinfocusCore
 
 /// The chip's right-click menu: a minimal fallback for the popover (Start/Pause, Skip, Restart, Settings…, Quit).
 ///

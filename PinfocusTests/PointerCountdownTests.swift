@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import PinfocusCore
 import Testing
 @testable import Pinfocus
 

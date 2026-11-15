@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import PinfocusCore
 
 /// Pin size options (FR-10, #88), smallest first. Point sizes live in `PinSize.dimensions` (PinView.swift).
 enum PinSize: String, Codable, CaseIterable, Sendable {
@@ -23,16 +24,6 @@ enum SoundChoice: String, Codable, CaseIterable, Sendable {
     case chime
     case singingBowl
     case none
-}
-
-/// The Settings window's tabs, in display order. The last one opened is remembered (#22).
-enum SettingsTab: String, Codable, CaseIterable, Sendable {
-    case general
-    case timer
-    case pins
-    case appearance
-    case sounds
-    case about
 }
 
 /// Identifier of a display, from `NSScreen`'s `NSScreenNumber` device description key.
@@ -84,6 +75,11 @@ final class SettingsStore: ObservableObject {
         static let phonePickupsPerHour = "onboarding.phonePickupsPerHour"
         static let minutesPerPickup = "onboarding.minutesPerPickup"
         static let workHoursPerDay = "onboarding.workHoursPerDay"
+        // Sync (#105)
+        static let syncEnabled = "sync.enabled"
+        static let syncReminderFrequency = "sync.reminderFrequency"
+        static let syncEnabledDevices = "sync.enabledDevices"
+        static let syncFollowsOtherMacs = "sync.followsOtherMacs"
         // Settings window
         static let lastSettingsTab = "settings.lastTab"
 
@@ -95,6 +91,7 @@ final class SettingsStore: ObservableObject {
             focusEndSound, breakEndSound, volume, muted, tickEnabled, tickSeconds, respectDoNotDisturb,
             pointerCountdownEnabled, pointerCountdownSeconds,
             launchAtLogin, hasCompletedOnboarding, phonePickupsPerHour, minutesPerPickup, workHoursPerDay,
+            syncEnabled, syncReminderFrequency, syncEnabledDevices, syncFollowsOtherMacs,
             lastSettingsTab,
         ]
     }
@@ -136,6 +133,11 @@ final class SettingsStore: ObservableObject {
         Keys.phonePickupsPerHour: 4,
         Keys.minutesPerPickup: 4,
         Keys.workHoursPerDay: 8,
+        // Sync is opt-in (#102). A new device starts toggled off; this Mac follows other Macs by default.
+        Keys.syncEnabled: false,
+        Keys.syncReminderFrequency: ReminderFrequency.once.rawValue,
+        Keys.syncEnabledDevices: Data(),
+        Keys.syncFollowsOtherMacs: true,
         Keys.lastSettingsTab: SettingsTab.general.rawValue,
     ]
 
@@ -194,6 +196,18 @@ final class SettingsStore: ObservableObject {
     @Published var minutesPerPickup: Int { didSet { set(minutesPerPickup, Keys.minutesPerPickup) } }
     @Published var workHoursPerDay: Int { didSet { set(workHoursPerDay, Keys.workHoursPerDay) } }
 
+    // MARK: Sync (#105)
+    /// Shares the timer through the user's iCloud account; off until the user turns it on.
+    @Published var syncEnabled: Bool { didSet { set(syncEnabled, Keys.syncEnabled) } }
+    /// How often an iPhone or iPad reminds the user of a running phase.
+    @Published var syncReminderFrequency: ReminderFrequency {
+        didSet { set(syncReminderFrequency.rawValue, Keys.syncReminderFrequency) }
+    }
+    /// The devices this Mac's timer is sent to, by `SyncDevice.id`.
+    @Published var syncEnabledDevices: Set<String> { didSet { setCodable(syncEnabledDevices, Keys.syncEnabledDevices) } }
+    /// Whether a timer started on another Mac shows up here.
+    @Published var syncFollowsOtherMacs: Bool { didSet { set(syncFollowsOtherMacs, Keys.syncFollowsOtherMacs) } }
+
     // MARK: Settings window
     @Published var lastSettingsTab: SettingsTab { didSet { set(lastSettingsTab.rawValue, Keys.lastSettingsTab) } }
 
@@ -238,6 +252,11 @@ final class SettingsStore: ObservableObject {
         phonePickupsPerHour = userDefaults.integer(forKey: Keys.phonePickupsPerHour)
         minutesPerPickup = userDefaults.integer(forKey: Keys.minutesPerPickup)
         workHoursPerDay = userDefaults.integer(forKey: Keys.workHoursPerDay)
+
+        syncEnabled = userDefaults.bool(forKey: Keys.syncEnabled)
+        syncReminderFrequency = Self.enumValue(ReminderFrequency.self, userDefaults, Keys.syncReminderFrequency, default: .once)
+        syncEnabledDevices = Self.codableValue(Set<String>.self, userDefaults, Keys.syncEnabledDevices) ?? []
+        syncFollowsOtherMacs = userDefaults.bool(forKey: Keys.syncFollowsOtherMacs)
 
         lastSettingsTab = Self.enumValue(SettingsTab.self, userDefaults, Keys.lastSettingsTab, default: .general)
     }

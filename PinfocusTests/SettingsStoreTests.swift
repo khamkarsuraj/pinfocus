@@ -1,6 +1,7 @@
 import Combine
 import CoreGraphics
 import Foundation
+import PinfocusCore
 import Testing
 @testable import Pinfocus
 
@@ -50,6 +51,11 @@ struct SettingsStoreTests {
         #expect(store.phonePickupsPerHour == 4)
         #expect(store.minutesPerPickup == 4)
         #expect(store.workHoursPerDay == 8)
+
+        #expect(store.syncEnabled == false)
+        #expect(store.syncReminderFrequency == .once)
+        #expect(store.syncEnabledDevices.isEmpty)
+        #expect(store.syncFollowsOtherMacs == true)
 
         #expect(store.lastSettingsTab == .general)
     }

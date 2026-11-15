@@ -1,20 +1,21 @@
 import Foundation
 
-/// Formats a remaining time for the pin: `mm:ss` on screen, words for VoiceOver.
-enum PinTimeFormatter {
+/// Formats a remaining time for the pin, the chip, the phone and the Live Activity: `mm:ss` on screen,
+/// words for VoiceOver.
+public enum PinTimeFormatter {
     /// Whole seconds left, rounded up so the display shows `25:00` for the first second, not `24:59`.
-    static func wholeSeconds(_ remaining: TimeInterval) -> Int {
+    public static func wholeSeconds(_ remaining: TimeInterval) -> Int {
         max(0, Int(remaining.rounded(.up)))
     }
 
     /// `mm:ss`; minutes keep growing past 99 rather than wrapping.
-    static func clock(_ remaining: TimeInterval) -> String {
+    public static func clock(_ remaining: TimeInterval) -> String {
         let seconds = wholeSeconds(remaining)
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
     /// "12 minutes 30 seconds", "1 minute", "45 seconds", "0 seconds".
-    static func spoken(_ remaining: TimeInterval) -> String {
+    public static func spoken(_ remaining: TimeInterval) -> String {
         let seconds = wholeSeconds(remaining)
         let minutes = seconds / 60
         let rest = seconds % 60

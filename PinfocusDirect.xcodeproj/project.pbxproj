@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000D2 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000D1 /* PinfocusCore */; };
 		A10000A1 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = A10000A2 /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -28,6 +29,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000D2 /* PinfocusCore in Frameworks */,
 				A10000A1 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -72,6 +74,7 @@
 			);
 			name = PinfocusDirect;
 			packageProductDependencies = (
+				A10000D1 /* PinfocusCore */,
 				A10000A2 /* Sparkle */,
 			);
 			productName = PinfocusDirect;
@@ -103,6 +106,7 @@
 			mainGroup = A1000007;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A10000D0 /* XCLocalSwiftPackageReference "PinfocusCore" */,
 				A10000A3 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -356,6 +360,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A10000D0 /* XCLocalSwiftPackageReference "PinfocusCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = PinfocusCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		A10000A3 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -368,6 +379,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A10000D1 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
 		A10000A2 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A10000A3 /* XCRemoteSwiftPackageReference "Sparkle" */;

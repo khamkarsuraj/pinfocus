@@ -1,3 +1,4 @@
+import PinfocusCore
 import SwiftUI
 
 /// The bubble beside the pointer (#75): a small ring and "Break in 3" on the pin's surface, as a capsule.
