@@ -77,17 +77,17 @@ private struct LockScreenView: View {
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 3) {
                 Text(roundAndLength)
-                    .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                 Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
+            .font(.caption)
+            .foregroundStyle(.secondary)
             .lineLimit(1)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background { FillBand(state: context.state) }
+        .clipped()
         .accessibilityElement(children: .combine)
     }
 
@@ -102,7 +102,8 @@ private struct LockScreenView: View {
 }
 
 /// The band behind the banner: a linear progress bar stretched to the platter's height. The system
-/// animates it from the phase's end date while running; paused and idle draw the frozen fraction.
+/// animates it from the phase's end date while running; paused and idle draw the frozen fraction. The
+/// stretch overflows the bar's own frame on purpose; the banner clips it to the platter.
 private struct FillBand: View {
     let state: PinfocusActivityAttributes.ContentState
 
@@ -117,8 +118,7 @@ private struct FillBand: View {
         .progressViewStyle(.linear)
         .tint(tint.opacity(0.55))
         .frame(height: 4)
-        .scaleEffect(x: 1, y: 60, anchor: .center)
-        .clipped()
+        .scaleEffect(x: 1.02, y: 60, anchor: .center)
     }
 
     private var elapsedFraction: Double {
