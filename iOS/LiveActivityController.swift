@@ -37,12 +37,17 @@ final class LiveActivityController {
 
     /// Ends every activity of the app's, including one left from a previous launch.
     func end() {
+        Task { await endNow() }
+    }
+
+    /// `end()`, finished before the caller goes on; `show` right after it then starts a fresh activity.
+    func endNow() async {
         isLive = false
         lastState = nil
         lastController = nil
-        Task.detached(priority: .userInitiated) {
+        await Task.detached(priority: .userInitiated) {
             await Self.endAll()
-        }
+        }.value
     }
 
     /// True when an activity shows `state` afterwards.

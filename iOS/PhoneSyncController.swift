@@ -121,6 +121,11 @@ final class PhoneSyncController: ObservableObject {
             reminders.cancel()
             return
         }
+        // An activity this launch has not shown yet may have had its banner swiped away, which leaves it in
+        // the Dynamic Island only. Starting over brings the banner back; that is why opening the app is the fix.
+        if !activity.isLive {
+            await activity.endNow()
+        }
         let bannerIsUp = await activity.show(offered)
         // The banner is the reminder of record; the notification at the start stands in when there is none.
         reminders.schedule(for: offered, includeStart: !bannerIsUp)
