@@ -52,42 +52,48 @@ struct PinfocusLiveActivity: Widget {
     }
 }
 
-/// The Lock Screen banner, laid out like a timer: the app's name on top, the countdown large in the
-/// middle, the phase's full length under it, and a bar that fills as the phase runs.
+/// The Lock Screen banner: the whole platter is the progress bar. The ring colour fills it from the left
+/// as the phase runs; the countdown sits large on the left, the round and the phase length on the right.
+/// No phase label: the colour says focus or break (softened), and grey says paused.
 private struct LockScreenView: View {
     let context: ActivityViewContext<PinfocusActivityAttributes>
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: "pin.fill")
-                    .font(.caption2.weight(.bold))
-                Text("PINFOCUS")
-                    .font(.caption2.weight(.heavy))
-                    .tracking(1)
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Image(systemName: "pin.fill")
+                        .font(.caption2.weight(.bold))
+                    Text("PINFOCUS")
+                        .font(.caption2.weight(.heavy))
+                        .tracking(1)
+                }
+                .foregroundStyle(tint)
+                CountdownText(state: context.state)
+                    .font(.system(size: 46, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
             }
-            .foregroundStyle(tint)
-            CountdownText(state: context.state)
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
-            Text(PinTimeFormatter.clock(context.state.phaseDuration))
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            PhaseBar(state: context.state)
-                .frame(height: 6)
-                .padding(.top, 4)
-            HStack {
-                PhaseLabel(state: context.state)
-                Spacer()
-                Text("Round \(context.state.round) of \(context.state.roundsPerSet) · \(context.attributes.controllerName)")
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(roundAndLength)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background { FillBand(state: context.state) }
         .accessibilityElement(children: .combine)
+    }
+
+    /// "Round 2 of 4 · 25:00"
+    private var roundAndLength: String {
+        "Round \(context.state.round) of \(context.state.roundsPerSet) · \(PinTimeFormatter.clock(context.state.phaseDuration))"
     }
 
     private var tint: Color {
@@ -95,20 +101,24 @@ private struct LockScreenView: View {
     }
 }
 
-/// A bar that fills as the phase runs, in the phase's colour; frozen while paused.
-private struct PhaseBar: View {
+/// The band behind the banner: a linear progress bar stretched to the platter's height. The system
+/// animates it from the phase's end date while running; paused and idle draw the frozen fraction.
+private struct FillBand: View {
     let state: PinfocusActivityAttributes.ContentState
 
     var body: some View {
-        if let countdown = state.countdown {
-            ProgressView(timerInterval: countdown, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
-                .progressViewStyle(.linear)
-                .tint(tint)
-        } else {
-            ProgressView(value: elapsedFraction)
-                .progressViewStyle(.linear)
-                .tint(tint)
+        Group {
+            if let countdown = state.countdown {
+                ProgressView(timerInterval: countdown, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+            } else {
+                ProgressView(value: elapsedFraction)
+            }
         }
+        .progressViewStyle(.linear)
+        .tint(tint.opacity(0.55))
+        .frame(height: 4)
+        .scaleEffect(x: 1, y: 60, anchor: .center)
+        .clipped()
     }
 
     private var elapsedFraction: Double {
