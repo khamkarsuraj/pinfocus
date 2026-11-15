@@ -76,7 +76,7 @@ private struct LockScreenView: View {
             }
             .foregroundStyle(tint)
             HStack(alignment: .bottom, spacing: 12) {
-                CountdownText(state: context.state)
+                CountdownText(state: context.state, alignment: .leading)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
@@ -150,11 +150,13 @@ private struct PhaseLabel: View {
 /// The live countdown while running; the frozen time otherwise.
 private struct CountdownText: View {
     let state: PinfocusActivityAttributes.ContentState
+    /// The system timer text takes all the width it is offered and places its digits by this.
+    var alignment: TextAlignment = .trailing
 
     var body: some View {
         if let countdown = state.countdown {
             Text(timerInterval: countdown, countsDown: true)
-                .multilineTextAlignment(.trailing)
+                .multilineTextAlignment(alignment)
         } else {
             Text(state.staticTime)
         }
