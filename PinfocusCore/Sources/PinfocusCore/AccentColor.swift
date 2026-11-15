@@ -28,7 +28,8 @@ public enum AccentColor {
     }
 
     #if canImport(SwiftUI)
-    /// The colour for `hex`, or the default blue. Breaks use it at 45 % like the Mac's ring; paused is grey.
+    /// The colour for `hex`, or the default blue. Breaks use it at 45 % like the Mac's ring; paused and idle
+    /// are grey.
     public static func color(_ hex: String?) -> Color {
         let rgb = components(hex ?? defaultHex) ?? components(defaultHex)!
         return Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: 1)
@@ -36,9 +37,9 @@ public enum AccentColor {
 
     public static func ringColor(_ hex: String?, phase: TimerPhase, state: TimerState) -> Color {
         switch state {
-        case .paused:
+        case .paused, .idle:
             return Color.secondary
-        case .idle, .running:
+        case .running:
             if phase.isBreak {
                 return color(hex).opacity(0.45)
             }

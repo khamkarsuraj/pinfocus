@@ -77,7 +77,7 @@ private struct LockScreenView: View {
             .foregroundStyle(tint)
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(roundAndLength)
+                    Text(context.state.state == .idle ? "Ready" : roundAndLength)
                         .monospacedDigit()
                     Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
                 }
@@ -88,7 +88,7 @@ private struct LockScreenView: View {
                 CountdownText(state: context.state, alignment: .trailing)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
+                    .foregroundStyle(context.state.state == .running ? .primary : .secondary)
             }
         }
         .padding(.horizontal, 16)
@@ -138,12 +138,16 @@ private struct FillBand: View {
     }
 }
 
-/// "Focus", "Short break" or "Paused".
+/// "Focus", "Short break", "Paused" or "Ready".
 private struct PhaseLabel: View {
     let state: PinfocusActivityAttributes.ContentState
 
     var body: some View {
-        Text(state.state == .paused ? "Paused" : state.phase.displayName)
+        switch state.state {
+        case .paused: Text("Paused")
+        case .idle: Text("Ready")
+        case .running: Text(state.phase.displayName)
+        }
     }
 }
 

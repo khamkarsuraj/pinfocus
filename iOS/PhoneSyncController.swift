@@ -158,12 +158,16 @@ final class PhoneSyncController: ObservableObject {
         }
     }
 
+    /// The Live Activity stays up for as long as the Mac offers this device a timer, idle included: iOS lets
+    /// an app start an activity only while it is in front, but update one from the background, so a standby
+    /// banner is what lets a phase that starts while the phone is locked appear on its own. iOS ends every
+    /// activity after 8 hours; the next time the app is opened it starts a fresh one.
     private func applyNow() async {
         let offered = sync.followedSnapshot
         let summary = offered.map { "\($0.phase.rawValue) \($0.state.rawValue)" } ?? "none"
         logger.info("apply: \(summary, privacy: .public) live=\(self.activity.isLive)")
         shown = offered
-        guard let offered, offered.isActive else {
+        guard let offered else {
             activity.end()
             reminders.cancel()
             return
@@ -173,8 +177,8 @@ final class PhoneSyncController: ObservableObject {
         if !activity.isLive {
             await activity.endNow()
         }
-        let bannerIsUp = await activity.show(offered)
-        // The banner is the reminder of record; the notification at the start stands in when there is none.
-        reminders.schedule(for: offered, includeStart: !bannerIsUp)
+        await activity.show(offered)
+        // The banner is the reminder; notifications are only the nudges the user asked for.
+        reminders.schedule(for: offered, includeStart: false)
     }
 }
