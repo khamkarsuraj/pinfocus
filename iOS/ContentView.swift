@@ -110,6 +110,12 @@ struct EmptyScreen: View {
                 .foregroundStyle(.secondary)
             Text("No timer running")
                 .font(.title2.weight(.semibold))
+            if PhoneSyncController.isRunningOnMac {
+                Text("On a Mac, use Pinfocus for Mac. This iPad version does not sync from here.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 32)
+            }
             Text(
                 "On your Mac, open Pinfocus › Settings › Sync, turn Sync on and switch this \(deviceWord) on. "
                     + "The countdown then shows here and on the Lock Screen."

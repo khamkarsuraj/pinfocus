@@ -85,6 +85,10 @@ final class PhoneSyncController: ObservableObject {
         Task { await activity.show(demo) }
     }
 
+    /// True when this iOS app runs on a Mac as "Designed for iPad". It would register as an iPad named after a
+    /// model the user never owned (`iPad8,6`); the Mac app covers that Mac, so Sync stays off here.
+    nonisolated static var isRunningOnMac: Bool { ProcessInfo.processInfo.isiOSAppOnMac }
+
     /// Always on: the phone has no Sync switch of its own. Registering is what makes it appear on the Mac.
     func start() {
         sync.$snapshot
@@ -95,6 +99,7 @@ final class PhoneSyncController: ObservableObject {
             showDemoActivityIfAsked()
             return
         }
+        guard !Self.isRunningOnMac else { return }
         sync.start()
         apply()
     }
