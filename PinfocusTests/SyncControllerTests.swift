@@ -252,10 +252,10 @@ struct SyncDeviceRowTests {
         let device = SyncDevice(
             id: "p", name: "Phone", kind: .iPhone, model: "iPhone16,1", lastSeen: now.addingTimeInterval(-7200), appVersion: "0.2"
         )
-        #expect(SyncDeviceRow.detail(for: device, now: now) == "iPhone16,1 · Last seen 2 hours ago")
+        #expect(SyncDeviceRow.detail(for: device, now: now) == "Last seen 2 hours ago")
     }
 
-    @Test func staleDevicesSayHowLongAndSkipAMissingModel() {
+    @Test func staleDevicesSayHowLong() {
         let device = SyncDevice(
             id: "m", name: "Old Mac", kind: .mac, model: "", lastSeen: now.addingTimeInterval(-45 * 86_400), appVersion: "0.2"
         )

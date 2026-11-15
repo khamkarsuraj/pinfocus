@@ -39,14 +39,19 @@ final class PhoneSyncController: ObservableObject {
         self.reminders = reminders
     }
 
-    /// This iPhone or iPad as the Mac will list it.
+    /// This iPhone or iPad as the Mac will list it. iOS hands an app the name the user gave the device
+    /// ("Suraj's iPhone") only with Apple's user-assigned-device-name entitlement; until then it says just
+    /// "iPhone", and the model name stands in.
     static func thisDevice(id: String) -> SyncDevice {
         let device = UIDevice.current
+        let model = hardwareModel()
+        let generic = ["iPhone", "iPad", "iPod touch"]
+        let name = generic.contains(device.name) ? model : device.name
         return SyncDevice(
             id: id,
-            name: device.name,
+            name: name,
             kind: device.userInterfaceIdiom == .pad ? .iPad : .iPhone,
-            model: hardwareModel(),
+            model: model,
             lastSeen: Date(),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         )

@@ -47,7 +47,6 @@ struct SyncSettingsForm: View {
             Section("This Mac") {
                 Label {
                     Text(sync.thisDevice.name)
-                    Text(sync.thisDevice.model)
                 } icon: {
                     Image(systemName: SyncDevice.Kind.mac.symbolName)
                 }
@@ -141,17 +140,14 @@ struct SyncSettingsForm: View {
 
 /// The subtitle under a device's name.
 enum SyncDeviceRow {
-    /// "iPhone16,1 · Last seen 2 hours ago", or "Not seen for 31 days" once stale.
+    /// "Last seen 2 hours ago", or "Not seen for 31 days" once stale.
     static func detail(for device: SyncDevice, now: Date) -> String {
-        let seen: String
         if device.isStale(at: now) {
             let days = Int(now.timeIntervalSince(device.lastSeen) / 86_400)
-            seen = "Not seen for \(days) days"
-        } else {
-            let formatter = RelativeDateTimeFormatter()
-            formatter.unitsStyle = .full
-            seen = "Last seen \(formatter.localizedString(for: device.lastSeen, relativeTo: now))"
+            return "Not seen for \(days) days"
         }
-        return device.model.isEmpty ? seen : "\(device.model) · \(seen)"
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        return "Last seen \(formatter.localizedString(for: device.lastSeen, relativeTo: now))"
     }
 }
