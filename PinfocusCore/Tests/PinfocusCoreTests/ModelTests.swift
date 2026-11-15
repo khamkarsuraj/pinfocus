@@ -41,9 +41,31 @@ struct TimerSnapshotTests {
         encoder.dateEncodingStrategy = .iso8601
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, targets: ["a", "b"], reminder: .everyTenMinutes)
+        var snapshot = TimerSnapshot.running(by: "mac", at: now, targets: ["a", "b"], reminder: .everyTenMinutes)
+        snapshot.accentHex = "#FF6A3D"
         let decoded = try decoder.decode(TimerSnapshot.self, from: try encoder.encode(snapshot))
         #expect(decoded == snapshot)
+    }
+
+    @Test func aColourChangeIsANewTimerToPublish() {
+        var first = TimerSnapshot.running(by: "mac", at: now)
+        first.accentHex = "#007AFF"
+        var second = first
+        second.accentHex = "#FF6A3D"
+        #expect(!first.describesSameTimer(as: second))
+    }
+}
+
+struct AccentColorTests {
+    @Test func parsesHexWithOrWithoutTheHash() throws {
+        let rgb = try #require(AccentColor.components("#FF6A3D"))
+        #expect(abs(rgb.red - 1) < 0.001)
+        #expect(abs(rgb.green - 0x6A / 255.0) < 0.001)
+        #expect(abs(rgb.blue - 0x3D / 255.0) < 0.001)
+        #expect(AccentColor.components("007aff") != nil)
+        #expect(AccentColor.components("#12345") == nil)
+        #expect(AccentColor.components("blue") == nil)
+        #expect(AccentColor.components(AccentColor.defaultHex) != nil)
     }
 }
 

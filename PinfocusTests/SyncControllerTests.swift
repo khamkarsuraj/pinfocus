@@ -120,6 +120,18 @@ struct SyncControllerTests {
         #expect(published.controllerID == "this-mac")
         #expect(published.controllerName == harness.controller.sync.thisDevice.name)
         #expect(published.phaseDuration == 25 * 60)
+        #expect(published.accentHex == harness.settings.accentColor.hexString)
+    }
+
+    @Test func aNewRingColourIsPublished() async {
+        let harness = Harness()
+        harness.settings.syncEnabled = true
+        await harness.settle()
+
+        harness.settings.accentColorMode = .theme
+        harness.settings.themeColor = "#FF6A3D"
+        await harness.settle()
+        #expect(harness.transport.snapshots.last?.accentHex == "#FF6A3D")
     }
 
     @Test func aControlPublishesOnceAndTicksDoNot() async {

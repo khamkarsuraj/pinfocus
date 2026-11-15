@@ -87,6 +87,13 @@ final class SyncController: ObservableObject {
             .sink { [weak self] _, _ in self?.publishIfChanged() }
             .store(in: &cancellables)
 
+        // A new ring colour (Settings › Appearance, or the system accent) recolours the other devices too.
+        settings.accentColorPublisher
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.publishIfChanged() }
+            .store(in: &cancellables)
+
         settings.$syncFollowsOtherMacs
             .dropFirst()
             .receive(on: DispatchQueue.main)
@@ -152,7 +159,8 @@ final class SyncController: ObservableObject {
             controllerName: sync.thisDevice.name,
             updatedAt: now(),
             targetDeviceIDs: settings.syncEnabledDevices,
-            reminderFrequency: settings.syncReminderFrequency
+            reminderFrequency: settings.syncReminderFrequency,
+            accentHex: settings.accentColor.hexString
         )
     }
 

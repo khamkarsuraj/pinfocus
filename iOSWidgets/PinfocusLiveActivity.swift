@@ -90,7 +90,7 @@ private struct LockScreenView: View {
     }
 
     private var tint: Color {
-        context.state.phase.isBreak ? .green : .orange
+        AccentColor.ringColor(context.state.accentHex, phase: context.state.phase, state: context.state.state)
     }
 }
 
@@ -116,7 +116,7 @@ private struct PhaseBar: View {
     }
 
     private var tint: Color {
-        state.phase.isBreak ? .green : .orange
+        AccentColor.ringColor(state.accentHex, phase: state.phase, state: state.state)
     }
 }
 
@@ -159,6 +159,6 @@ private struct PhaseRing: View {
     }
 
     private var tint: Color {
-        state.phase.isBreak ? .green : .orange
+        AccentColor.ringColor(state.accentHex, phase: state.phase, state: state.state)
     }
 }

@@ -15,6 +15,8 @@ public struct PinfocusActivityAttributes: ActivityAttributes {
         public var phaseDuration: TimeInterval
         public var endDate: Date?
         public var pausedRemaining: TimeInterval?
+        /// The Mac's ring colour, `#RRGGBB`.
+        public var accentHex: String?
 
         public init(snapshot: TimerSnapshot) {
             phase = snapshot.phase
@@ -24,6 +26,7 @@ public struct PinfocusActivityAttributes: ActivityAttributes {
             phaseDuration = snapshot.phaseDuration
             endDate = snapshot.endDate
             pausedRemaining = snapshot.pausedRemaining
+            accentHex = snapshot.accentHex
         }
 
         /// The range the system counts down through while running.

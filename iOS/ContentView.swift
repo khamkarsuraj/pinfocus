@@ -77,8 +77,9 @@ struct TimerScreen: View {
         }
     }
 
+    /// The Mac's ring colour: the accent for focus, softened for breaks, grey while paused.
     private var tint: Color {
-        snapshot.phase.isBreak ? .green : .accentColor
+        AccentColor.ringColor(snapshot.accentHex, phase: snapshot.phase, state: snapshot.state)
     }
 
     /// Elapsed fraction, so the ring fills as time passes.

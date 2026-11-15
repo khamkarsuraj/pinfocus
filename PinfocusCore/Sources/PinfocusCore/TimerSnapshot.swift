@@ -23,6 +23,8 @@ public struct TimerSnapshot: Codable, Equatable, Sendable {
     /// The devices the controller chose in Settings › Sync. Others ignore the snapshot.
     public var targetDeviceIDs: Set<String>
     public var reminderFrequency: ReminderFrequency
+    /// The Mac's "Ring and control colour" as `#RRGGBB`, so every device draws the timer the same way.
+    public var accentHex: String?
 
     public init(
         phase: TimerPhase,
@@ -36,7 +38,8 @@ public struct TimerSnapshot: Codable, Equatable, Sendable {
         controllerName: String,
         updatedAt: Date,
         targetDeviceIDs: Set<String>,
-        reminderFrequency: ReminderFrequency
+        reminderFrequency: ReminderFrequency,
+        accentHex: String? = nil
     ) {
         self.phase = phase
         self.state = state
@@ -50,6 +53,7 @@ public struct TimerSnapshot: Codable, Equatable, Sendable {
         self.updatedAt = updatedAt
         self.targetDeviceIDs = targetDeviceIDs
         self.reminderFrequency = reminderFrequency
+        self.accentHex = accentHex
     }
 
     /// Seconds left in the phase at `now`. Never negative; the full phase while idle.
@@ -84,5 +88,6 @@ public struct TimerSnapshot: Codable, Equatable, Sendable {
             && controllerID == other.controllerID
             && targetDeviceIDs == other.targetDeviceIDs
             && reminderFrequency == other.reminderFrequency
+            && accentHex == other.accentHex
     }
 }
