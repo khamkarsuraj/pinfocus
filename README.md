@@ -26,8 +26,9 @@ main window; pins and the menu bar chip are the UI. Settings has General, Timer,
 Sounds, Sync and About tabs; every change applies live.
 
 The command above builds without signing (`CODE_SIGNING_ALLOWED=NO` is what CI passes). The iCloud
-and push entitlements that Sync needs make Xcode ask for a provisioning profile otherwise; to run Sync
-for real, select your team under Signing & Capabilities and let Xcode make the profile.
+and push entitlements that Sync needs make Xcode ask for a provisioning profile otherwise. The team is
+set in the project, so building from Xcode once registers the Mac, creates the development profile and
+turns the iCloud and push capabilities on for the App ID; after that, `xcodebuild` can sign too.
 
 ### Sync with iPhone, iPad and other Macs
 
