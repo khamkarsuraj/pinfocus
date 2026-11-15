@@ -53,8 +53,8 @@ struct PinfocusLiveActivity: Widget {
 }
 
 /// The Lock Screen banner: the whole platter is the progress bar. The ring colour fills it from the left
-/// as the phase runs. The name is centred on top; the countdown sits large at the bottom left, the round
-/// and the phase length at the bottom right. No phase label: the colour says focus or break (softened),
+/// as the phase runs. The name is centred on top; the round and the phase length sit at the bottom left,
+/// the countdown large at the bottom right. No phase label: the colour says focus or break (softened),
 /// and grey says paused.
 ///
 /// Kept to plain stacks and spacers on purpose: a `fixedSize` on the system countdown text and an
@@ -76,12 +76,7 @@ private struct LockScreenView: View {
             }
             .foregroundStyle(tint)
             HStack(alignment: .bottom, spacing: 12) {
-                CountdownText(state: context.state, alignment: .leading)
-                    .font(.system(size: 46, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(roundAndLength)
                         .monospacedDigit()
                     Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
@@ -89,6 +84,11 @@ private struct LockScreenView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                Spacer(minLength: 0)
+                CountdownText(state: context.state, alignment: .trailing)
+                    .font(.system(size: 46, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
             }
         }
         .padding(.horizontal, 16)
