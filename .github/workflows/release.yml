@@ -7,7 +7,7 @@ name: Release
 #               the Pages workflow then serves that appcast at the feed URL
 # The build number (CFBundleVersion) is the workflow run number, so every upload is unique and traceable
 # to a run, and each direct release is newer than the last for Sparkle; the marketing version comes from
-# the project (`v1.0` is expected to carry MARKETING_VERSION 1.0).
+# the project (the tag must match it: `v0.1` for MARKETING_VERSION 0.1).
 #
 # Required repository secrets:
 #   APPLE_TEAM_ID          Developer team ID (10 characters)
