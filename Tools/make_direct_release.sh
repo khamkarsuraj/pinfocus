@@ -46,9 +46,9 @@ elif [[ "$identity" != "-" ]]; then
   echo "Note: no notary credentials; the DMG will be signed but not notarized." >&2
 fi
 
-notarize_and_staple() {  # path
+notarize_and_staple() {  # submission (zip or DMG), bundle to staple (the app inside the zip, or the DMG)
   xcrun notarytool submit "$1" --key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait
-  xcrun stapler staple "$1"
+  xcrun stapler staple "$2"
 }
 
 echo "Packaging Pinfocus $version ($build) from $app"
@@ -65,9 +65,8 @@ mkdir -p "$out"
 if $notarize; then
   echo "Notarizing the app"
   ditto -c -k --keepParent "$app" "$work/app.zip"
-  notarize_and_staple "$work/app.zip"
-  # The ticket is stapled to the app itself, not the zip, so the copy in the DMG carries it.
-  xcrun stapler staple "$app"
+  # The ticket is stapled to the app itself (stapler cannot staple a zip), so the copy in the DMG carries it.
+  notarize_and_staple "$work/app.zip" "$app"
 fi
 
 echo "Building $dmg_name"
@@ -80,7 +79,7 @@ if [[ "$identity" != "-" ]]; then
 fi
 if $notarize; then
   echo "Notarizing the DMG"
-  notarize_and_staple "$out/$dmg_name"
+  notarize_and_staple "$out/$dmg_name" "$out/$dmg_name"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$out/$dmg_name"
   spctl --assess --type execute --verbose=2 "$app"
 fi
