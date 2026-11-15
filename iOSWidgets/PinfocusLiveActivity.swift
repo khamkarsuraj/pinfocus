@@ -34,18 +34,19 @@ struct PinfocusLiveActivity: Widget {
                         .foregroundStyle(.secondary)
                 }
             } compactLeading: {
+                // As tight as the Clock timer: a 14 pt ring and the digits, nothing reserved around them.
                 PhaseRing(state: context.state)
-                    .frame(width: 18, height: 18)
-                    .padding(.leading, 2)
+                    .frame(width: 14, height: 14)
             } compactTrailing: {
                 CountdownText(state: context.state)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .frame(minWidth: 48)
-                    .padding(.trailing, 2)
+                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .frame(maxWidth: 44)
             } minimal: {
                 PhaseRing(state: context.state)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 14, height: 14)
             }
         }
     }
