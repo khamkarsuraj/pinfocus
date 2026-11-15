@@ -56,26 +56,30 @@ struct PinfocusLiveActivity: Widget {
 /// as the phase runs. The name is centred on top; the countdown sits large at the bottom left, the round
 /// and the phase length at the bottom right. No phase label: the colour says focus or break (softened),
 /// and grey says paused.
+///
+/// Kept to plain stacks and spacers on purpose: a `fixedSize` on the system countdown text and an
+/// infinite-width frame both stopped the Lock Screen presentation from rendering at all (the Dynamic
+/// Island, which uses other views, kept working).
 private struct LockScreenView: View {
     let context: ActivityViewContext<PinfocusActivityAttributes>
 
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 4) {
+                Spacer(minLength: 0)
                 Image(systemName: "pin.fill")
                     .font(.caption2.weight(.bold))
                 Text("PINFOCUS")
                     .font(.caption2.weight(.heavy))
                     .tracking(1)
+                Spacer(minLength: 0)
             }
             .foregroundStyle(tint)
-            .frame(maxWidth: .infinity)
             HStack(alignment: .bottom, spacing: 12) {
                 CountdownText(state: context.state)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
-                    .fixedSize()
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(roundAndLength)
@@ -88,7 +92,7 @@ private struct LockScreenView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .background { FillBand(state: context.state) }
         .clipped()
         .accessibilityElement(children: .combine)

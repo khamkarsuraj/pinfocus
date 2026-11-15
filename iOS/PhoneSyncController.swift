@@ -22,9 +22,15 @@ final class PhoneSyncController: ObservableObject {
     private var applying: Task<Void, Never>?
     private let logger = Logger(subsystem: "app.pinfocus.ios", category: "Sync")
 
+    /// `-demoActivity` on the command line: a sample focus as a Live Activity and no iCloud, for checking the
+    /// banner and the Dynamic Island in the simulator, whose unsigned build has no iCloud entitlement.
+    nonisolated static let isDemo = ProcessInfo.processInfo.arguments.contains("-demoActivity")
+
     init(
         cache: any SyncCache = UserDefaultsSyncCache(),
-        transport: @escaping @Sendable () -> any SyncTransport = { CloudKitSyncTransport() },
+        transport: @escaping @Sendable () -> any SyncTransport = {
+            PhoneSyncController.isDemo ? UnavailableSyncTransport() : CloudKitSyncTransport()
+        },
         activity: LiveActivityController = LiveActivityController(),
         reminders: ReminderScheduler = ReminderScheduler()
     ) {
@@ -57,12 +63,38 @@ final class PhoneSyncController: ObservableObject {
 
     // MARK: - Lifecycle
 
+    func showDemoActivityIfAsked() {
+        guard Self.isDemo else { return }
+        let now = Date()
+        let demo = TimerSnapshot(
+            phase: .focus,
+            state: .running,
+            round: 2,
+            roundsPerSet: 4,
+            phaseDuration: 25 * 60,
+            endDate: now.addingTimeInterval(17 * 60),
+            pausedRemaining: nil,
+            controllerID: "demo",
+            controllerName: "Studio Mac",
+            updatedAt: now,
+            targetDeviceIDs: [sync.thisDevice.id],
+            reminderFrequency: .once,
+            accentHex: "#007AFF"
+        )
+        shown = demo
+        Task { await activity.show(demo) }
+    }
+
     /// Always on: the phone has no Sync switch of its own. Registering is what makes it appear on the Mac.
     func start() {
         sync.$snapshot
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.apply() }
             .store(in: &cancellables)
+        if Self.isDemo {
+            showDemoActivityIfAsked()
+            return
+        }
         sync.start()
         apply()
     }
@@ -117,6 +149,8 @@ final class PhoneSyncController: ObservableObject {
 
     private func applyNow() async {
         let offered = sync.followedSnapshot
+        let summary = offered.map { "\($0.phase.rawValue) \($0.state.rawValue)" } ?? "none"
+        logger.info("apply: \(summary, privacy: .public) live=\(self.activity.isLive)")
         shown = offered
         guard let offered, offered.isActive else {
             activity.end()

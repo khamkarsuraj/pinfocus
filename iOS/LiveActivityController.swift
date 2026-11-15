@@ -34,6 +34,7 @@ final class LiveActivityController {
         let live = await Task.detached(priority: .userInitiated) {
             await Self.apply(state, controller: controller)
         }.value
+        Self.logger.info("show: \(snapshot.phase.rawValue, privacy: .public) \(snapshot.state.rawValue, privacy: .public) live=\(live)")
         isLive = live
         lastState = live ? state : nil
         lastController = live ? controller : nil
@@ -64,14 +65,16 @@ final class LiveActivityController {
         }
         if let current {
             await current.update(using: state)
+            logger.info("updated activity \(current.id, privacy: .public)")
             return true
         }
         do {
-            _ = try Activity.request(
+            let activity = try Activity.request(
                 attributes: PinfocusActivityAttributes(controllerName: controller),
                 contentState: state,
                 pushType: nil
             )
+            logger.info("started activity \(activity.id, privacy: .public)")
             return true
         } catch {
             logger.error("Could not start the Live Activity: \(error, privacy: .public)")
