@@ -11,7 +11,13 @@ struct ContentView: View {
         NavigationStack {
             Group {
                 if let snapshot = controller.shown, snapshot.isActive {
-                    TimerScreen(snapshot: snapshot)
+                    VStack(spacing: 0) {
+                        TimerScreen(snapshot: snapshot)
+                        if controller.liveActivitiesOff {
+                            SettingsHint(text: "Live Activities are off for Pinfocus, so there is no Lock Screen banner.")
+                                .padding(.bottom, 16)
+                        }
+                    }
                 } else {
                     EmptyScreen(
                         accountStatus: sync.accountStatus,
@@ -129,12 +135,7 @@ struct EmptyScreen: View {
                     .padding(.horizontal, 32)
             }
             if notificationsDenied {
-                Button("Allow reminders in Settings…") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-                .font(.footnote)
+                SettingsHint(text: "Reminders are off for Pinfocus.")
             }
             Spacer()
         }
@@ -142,5 +143,26 @@ struct EmptyScreen: View {
 
     private var deviceWord: String {
         UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+    }
+}
+
+/// A short line and a way into the app's page in Settings, for a permission that is off.
+struct SettingsHint: View {
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Label(text, systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Open Settings…") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            .font(.footnote)
+        }
+        .padding(.horizontal, 32)
     }
 }

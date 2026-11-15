@@ -101,6 +101,8 @@ final class PhoneSyncController: ObservableObject {
     }
 
     var notificationsDenied: Bool { reminders.denied }
+    /// The user turned Live Activities off for the app in Settings, so there is no banner and no Dynamic Island.
+    var liveActivitiesOff: Bool { !activity.isAllowed }
 
     // MARK: - Applying a snapshot
 

@@ -16,13 +16,18 @@ final class LiveActivityController {
 
     /// True after a request or update succeeded; the Lock Screen and Dynamic Island are showing the timer.
     private(set) var isLive = false
+    /// False when the user turned Live Activities off for the app in Settings; nothing can be shown then.
+    var isAllowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
     /// Shows `snapshot`: a new activity for a new controller, an update otherwise. Returns whether the
     /// activity is up. Starting one only works while the app is in front; the system refuses it from the
     /// background, so the next foreground `show` tries again.
     @discardableResult
     func show(_ snapshot: TimerSnapshot) async -> Bool {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
+        guard isAllowed else {
+            Self.logger.error("Live Activities are off for Pinfocus in Settings; no banner can be shown.")
+            return false
+        }
         let state = PinfocusActivityAttributes.ContentState(snapshot: snapshot)
         let controller = snapshot.controllerName
         if isLive, state == lastState, controller == lastController { return true }
