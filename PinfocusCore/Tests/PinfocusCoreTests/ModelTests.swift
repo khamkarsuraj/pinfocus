@@ -144,6 +144,15 @@ struct ReminderFrequencyTests {
     }
 }
 
+struct DeviceModelTests {
+    @Test func knownIdentifiersGetTheirNames() {
+        #expect(DeviceModel.name(for: "iPhone15,2") == "iPhone 14 Pro")
+        #expect(DeviceModel.name(for: "iPhone16,1") == "iPhone 15 Pro")
+        #expect(DeviceModel.name(for: "iPad14,3") == "iPad", "Unknown iPads are still called iPad")
+        #expect(DeviceModel.name(for: "Mac15,6") == "Mac15,6", "Unknown identifiers pass through")
+    }
+}
+
 struct SyncDeviceTests {
     @Test func staleAfterThirtyDays() {
         let seen = Date(timeIntervalSince1970: 1_700_000_000)

@@ -52,13 +52,14 @@ final class PhoneSyncController: ObservableObject {
         )
     }
 
-    /// "iPhone16,1": the machine identifier, since the marketing name is not available to apps.
+    /// "iPhone 14 Pro", from the machine identifier, since the marketing name is not available to apps.
     private static func hardwareModel() -> String {
         var system = utsname()
         uname(&system)
-        return withUnsafeBytes(of: &system.machine) { buffer in
+        let identifier = withUnsafeBytes(of: &system.machine) { buffer in
             String(bytes: buffer.prefix { $0 != 0 }, encoding: .utf8) ?? ""
         }
+        return DeviceModel.name(for: identifier)
     }
 
     // MARK: - Lifecycle

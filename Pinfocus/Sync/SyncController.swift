@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import IOKit
 import PinfocusCore
 
 /// Wires Sync into the Mac app (#104, #106): follows `SettingsStore.syncEnabled`, publishes this Mac's
@@ -54,13 +55,25 @@ final class SyncController: ObservableObject {
         )
     }
 
+    /// "MacBook Pro (14-inch, Nov 2023)" where the system knows it (Apple silicon), else "Mac15,6".
     private static func hardwareModel() -> String {
+        if let name = productName(), !name.isEmpty { return name }
         var size = 0
         sysctlbyname("hw.model", nil, &size, nil, 0)
         guard size > 0 else { return "" }
         var buffer = [UInt8](repeating: 0, count: size)
         sysctlbyname("hw.model", &buffer, &size, nil, 0)
-        return String(bytes: buffer.prefix { $0 != 0 }, encoding: .utf8) ?? ""
+        return DeviceModel.name(for: String(bytes: buffer.prefix { $0 != 0 }, encoding: .utf8) ?? "")
+    }
+
+    /// The marketing name from the platform expert's `product-name`, which Apple silicon Macs carry.
+    private static func productName() -> String? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        guard let value = IORegistryEntryCreateCFProperty(service, "product-name" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Data else { return nil }
+        return String(bytes: value.prefix { $0 != 0 }, encoding: .utf8)
     }
 
     // MARK: - Lifecycle
