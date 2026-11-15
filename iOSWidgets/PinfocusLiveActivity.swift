@@ -53,39 +53,42 @@ struct PinfocusLiveActivity: Widget {
 }
 
 /// The Lock Screen banner: the whole platter is the progress bar. The ring colour fills it from the left
-/// as the phase runs; the countdown sits large on the left, the round and the phase length on the right.
-/// No phase label: the colour says focus or break (softened), and grey says paused.
+/// as the phase runs. The name is centred on top; the countdown sits large at the bottom left, the round
+/// and the phase length at the bottom right. No phase label: the colour says focus or break (softened),
+/// and grey says paused.
 private struct LockScreenView: View {
     let context: ActivityViewContext<PinfocusActivityAttributes>
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) {
-                    Image(systemName: "pin.fill")
-                        .font(.caption2.weight(.bold))
-                    Text("PINFOCUS")
-                        .font(.caption2.weight(.heavy))
-                        .tracking(1)
-                }
-                .foregroundStyle(tint)
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: "pin.fill")
+                    .font(.caption2.weight(.bold))
+                Text("PINFOCUS")
+                    .font(.caption2.weight(.heavy))
+                    .tracking(1)
+            }
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity)
+            HStack(alignment: .bottom, spacing: 12) {
                 CountdownText(state: context.state)
                     .font(.system(size: 46, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
+                    .fixedSize()
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(roundAndLength)
+                        .monospacedDigit()
+                    Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(roundAndLength)
-                    .monospacedDigit()
-                Text(context.state.state == .paused ? "Paused" : context.attributes.controllerName)
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
         .background { FillBand(state: context.state) }
         .clipped()
         .accessibilityElement(children: .combine)
