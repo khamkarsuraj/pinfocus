@@ -19,6 +19,8 @@ struct PinfocusiOSApp: App {
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 appDelegate.controller.becameActive()
+            } else {
+                appDelegate.controller.becameInactive()
             }
         }
     }

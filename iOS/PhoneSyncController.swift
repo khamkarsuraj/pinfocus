@@ -11,7 +11,10 @@ final class PhoneSyncController: ObservableObject {
     let sync: SyncEngine
     /// What the screen shows: the Mac's timer when there is one for this device.
     @Published private(set) var shown: TimerSnapshot?
-    @Published private(set) var pushError: String?
+    /// "Registered", or why iCloud's silent push cannot reach this device. Nil until the system answers.
+    @Published private(set) var pushStatus: String?
+    /// While the app is on screen the store is re-read this often, so a missed push costs seconds, not a relaunch.
+    static let foregroundPollInterval: TimeInterval = 10
 
     private let activity: LiveActivityController
     private let reminders: ReminderScheduler
@@ -64,8 +67,14 @@ final class PhoneSyncController: ObservableObject {
     }
 
     func becameActive() {
+        sync.pollInterval = Self.foregroundPollInterval
         sync.refresh()
         reminders.refreshAuthorization()
+    }
+
+    /// In the background only the push and the hourly heartbeat read the store.
+    func becameInactive() {
+        sync.pollInterval = nil
     }
 
     /// Reads the store and updates the activity and reminders. True when something changed.
@@ -77,8 +86,12 @@ final class PhoneSyncController: ObservableObject {
         return before != sync.snapshot
     }
 
+    func pushRegistered() {
+        pushStatus = "Registered"
+    }
+
     func pushRegistrationFailed(_ error: Error) {
-        pushError = error.localizedDescription
+        pushStatus = "Not available: \(error.localizedDescription)"
         logger.error("Push registration failed: \(error, privacy: .public)")
     }
 

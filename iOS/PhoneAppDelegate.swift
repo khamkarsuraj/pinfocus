@@ -27,6 +27,10 @@ final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
         }
     }
 
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        controller.pushRegistered()
+    }
+
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         controller.pushRegistrationFailed(error)
     }

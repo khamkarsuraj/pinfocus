@@ -27,6 +27,10 @@ public final class SyncEngine: ObservableObject {
     public var heartbeatInterval: TimeInterval = 60 * 60
     /// Rapid timer changes (start, then skip) collapse into one write.
     public var publishDelay: TimeInterval = 0.3
+    /// Re-reads the store this often while active, in case a silent push never arrives. Nil polls never.
+    public var pollInterval: TimeInterval? {
+        didSet { restartPolling() }
+    }
 
     private let makeTransport: @Sendable () -> any SyncTransport
     private lazy var transport: any SyncTransport = makeTransport()
@@ -36,6 +40,7 @@ public final class SyncEngine: ObservableObject {
     private var publishTask: Task<Void, Never>?
     private var pendingSnapshot: TimerSnapshot?
     private var heartbeat: Task<Void, Never>?
+    private var poller: Task<Void, Never>?
     private let logger = Logger(subsystem: "app.pinfocus", category: "Sync")
 
     /// `transport` is called once, on the first store call, so a build without iCloud never touches CloudKit
@@ -96,6 +101,20 @@ public final class SyncEngine: ObservableObject {
                 }
             }
         }
+        restartPolling()
+    }
+
+    private func restartPolling() {
+        poller?.cancel()
+        poller = nil
+        guard isActive, let interval = pollInterval else { return }
+        poller = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                guard let self, isActive, !Task.isCancelled else { return }
+                refresh()
+            }
+        }
     }
 
     /// Leaves the store: this device's record goes, and so does the timer if this device controls it, so
@@ -105,6 +124,8 @@ public final class SyncEngine: ObservableObject {
         isActive = false
         heartbeat?.cancel()
         heartbeat = nil
+        poller?.cancel()
+        poller = nil
         publishTask?.cancel()
         publishTask = nil
         pendingSnapshot = nil

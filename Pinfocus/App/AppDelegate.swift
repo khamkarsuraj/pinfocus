@@ -124,6 +124,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         syncController.didReceiveRemoteNotification()
     }
 
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        syncController.didRegisterForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        syncController.didFailToRegisterForRemoteNotifications(error)
+    }
+
     /// A click on the Dock icon (shown when "Show Dock icon" is on, FR-20) brings forward the window that
     /// is up, Settings or onboarding, and otherwise opens Settings, the app's only full window. The pins
     /// count as visible windows to AppKit, so `flag` says nothing useful and is ignored.

@@ -15,6 +15,7 @@ struct ContentView: View {
                 } else {
                     EmptyScreen(
                         accountStatus: sync.accountStatus,
+                        pushStatus: controller.pushStatus,
                         error: sync.lastError,
                         notificationsDenied: controller.notificationsDenied
                     )
@@ -90,6 +91,7 @@ struct TimerScreen: View {
 /// Nothing is running: how to get a timer here, and what is in the way.
 struct EmptyScreen: View {
     let accountStatus: SyncAccountStatus?
+    let pushStatus: String?
     let error: String?
     let notificationsDenied: Bool
 
@@ -111,6 +113,12 @@ struct EmptyScreen: View {
             if let accountStatus, accountStatus != .available {
                 Label(accountStatus.displayName, systemImage: "exclamationmark.icloud")
                     .foregroundStyle(.secondary)
+            }
+            if let pushStatus, pushStatus != "Registered" {
+                Label("Updates \(pushStatus.lowercased())", systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 32)
             }
             if let error {
                 Text(error)

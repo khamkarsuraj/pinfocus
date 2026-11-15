@@ -63,7 +63,8 @@ struct ReminderScheduleTests {
         let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60, reminder: .everyFiveMinutes)
         let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
         #expect(reminders.map { $0.date.timeIntervalSince(now) } == [0, 300, 600, 900, 1200])
-        #expect(reminders.last?.title == "Focus · 05:00 left")
+        #expect(reminders.first?.title == "Focus · 25:00 left")
+        #expect(reminders.last?.title == "Time to refocus · 05:00 left")
     }
 
     @Test func everyTenMinutesFromTheMiddleOfAPhase() {
@@ -72,6 +73,7 @@ struct ReminderScheduleTests {
         let reminders = ReminderSchedule.reminders(for: snapshot, now: later)
         #expect(reminders.map { $0.date.timeIntervalSince(later) } == [0, 600])
         #expect(reminders[0].title == "Focus · 18:00 left")
+        #expect(reminders[1].title == "Time to refocus · 08:00 left")
     }
 
     @Test func nothingWhilePausedIdleOrOver() {

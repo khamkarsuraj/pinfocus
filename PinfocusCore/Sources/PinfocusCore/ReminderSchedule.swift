@@ -32,14 +32,18 @@ public enum ReminderSchedule {
                 next = next.addingTimeInterval(interval)
             }
         }
-        return dates.map { date in
-            Reminder(date: date, title: title(for: snapshot, at: date), body: body(for: snapshot))
+        return dates.enumerated().map { index, date in
+            Reminder(date: date, title: title(for: snapshot, at: date, repeated: index > 0), body: body(for: snapshot))
         }
     }
 
-    /// "Focus · 24:30 left"
-    public static func title(for snapshot: TimerSnapshot, at date: Date) -> String {
-        "\(snapshot.phase.displayName) · \(PinTimeFormatter.clock(snapshot.remaining(at: date))) left"
+    /// "Focus · 24:30 left" at the start; the repeated nudges say "Time to refocus · 14:30 left".
+    public static func title(for snapshot: TimerSnapshot, at date: Date, repeated: Bool = false) -> String {
+        let remaining = PinTimeFormatter.clock(snapshot.remaining(at: date))
+        if repeated, !snapshot.phase.isBreak {
+            return "Time to refocus · \(remaining) left"
+        }
+        return "\(snapshot.phase.displayName) · \(remaining) left"
     }
 
     /// Calm and non-judgmental, as in onboarding (#26): the phone is a reminder, not a scold.

@@ -51,29 +51,72 @@ struct PinfocusLiveActivity: Widget {
     }
 }
 
-/// The Lock Screen banner: ring, phase, round and the countdown.
+/// The Lock Screen banner, laid out like a timer: the app's name on top, the countdown large in the
+/// middle, the phase's full length under it, and a bar that fills as the phase runs.
 private struct LockScreenView: View {
     let context: ActivityViewContext<PinfocusActivityAttributes>
 
     var body: some View {
-        HStack(spacing: 16) {
-            PhaseRing(state: context.state)
-                .frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                PhaseLabel(state: context.state)
-                    .font(.headline)
-                Text("Round \(context.state.round) of \(context.state.roundsPerSet) · \(context.attributes.controllerName)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: "pin.fill")
+                    .font(.caption2.weight(.bold))
+                Text("PINFOCUS")
+                    .font(.caption2.weight(.heavy))
+                    .tracking(1)
             }
-            Spacer()
+            .foregroundStyle(tint)
             CountdownText(state: context.state)
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(.system(size: 44, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(context.state.state == .paused ? .secondary : .primary)
+            Text(PinTimeFormatter.clock(context.state.phaseDuration))
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            PhaseBar(state: context.state)
+                .frame(height: 6)
+                .padding(.top, 4)
+            HStack {
+                PhaseLabel(state: context.state)
+                Spacer()
+                Text("Round \(context.state.round) of \(context.state.roundsPerSet) · \(context.attributes.controllerName)")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         .padding(16)
         .accessibilityElement(children: .combine)
+    }
+
+    private var tint: Color {
+        context.state.phase.isBreak ? .green : .orange
+    }
+}
+
+/// A bar that fills as the phase runs, in the phase's colour; frozen while paused.
+private struct PhaseBar: View {
+    let state: PinfocusActivityAttributes.ContentState
+
+    var body: some View {
+        if let countdown = state.countdown {
+            ProgressView(timerInterval: countdown, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                .progressViewStyle(.linear)
+                .tint(tint)
+        } else {
+            ProgressView(value: elapsedFraction)
+                .progressViewStyle(.linear)
+                .tint(tint)
+        }
+    }
+
+    private var elapsedFraction: Double {
+        guard state.phaseDuration > 0, let remaining = state.pausedRemaining else { return 0 }
+        return min(1, max(0, 1 - remaining / state.phaseDuration))
+    }
+
+    private var tint: Color {
+        state.phase.isBreak ? .green : .orange
     }
 }
 
@@ -116,6 +159,6 @@ private struct PhaseRing: View {
     }
 
     private var tint: Color {
-        state.phase.isBreak ? .green : .accentColor
+        state.phase.isBreak ? .green : .orange
     }
 }

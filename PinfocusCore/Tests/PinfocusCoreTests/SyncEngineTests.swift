@@ -204,6 +204,24 @@ struct SyncEngineTests {
         #expect(cache.devices.map(\.id) == ["this-mac"])
     }
 
+    @Test func pollingReReadsTheStoreUntilStopped() async throws {
+        let engine = makeEngine()
+        engine.pollInterval = 0.02
+        engine.start()
+        await engine.flush()
+        let before = transport.calls.filter { $0 == "fetchChanges" }.count
+        try await Task.sleep(for: .seconds(0.15))
+        await engine.flush()
+        let during = transport.calls.filter { $0 == "fetchChanges" }.count
+        #expect(during > before + 1)
+
+        engine.stop()
+        await engine.flush()
+        let stopped = transport.calls.filter { $0 == "fetchChanges" }.count
+        try await Task.sleep(for: .seconds(0.1))
+        #expect(transport.calls.filter { $0 == "fetchChanges" }.count == stopped)
+    }
+
     @Test func startTwiceIsOneStart() async {
         let engine = makeEngine()
         engine.start()

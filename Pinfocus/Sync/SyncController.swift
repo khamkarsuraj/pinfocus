@@ -12,6 +12,10 @@ import PinfocusCore
 @MainActor
 final class SyncController: ObservableObject {
     let sync: SyncEngine
+    /// "Registered", or why iCloud's silent push cannot reach this Mac. Nil until the system answers.
+    @Published private(set) var pushStatus: String?
+    /// A fallback for a push that never arrives: the store is re-read this often while Sync is on.
+    static let pollInterval: TimeInterval = 60
     private let engine: TimerEngine
     private let settings: SettingsStore
     private let now: @MainActor () -> Date
@@ -31,6 +35,7 @@ final class SyncController: ObservableObject {
         self.settings = settings
         self.now = now
         sync = SyncEngine(transport: transport, cache: cache, device: Self.thisMac(id: cache.deviceID, at: now()), now: now)
+        sync.pollInterval = Self.pollInterval
     }
 
     static let defaultTransport: @Sendable () -> any SyncTransport = {
@@ -107,6 +112,14 @@ final class SyncController: ObservableObject {
     /// A silent push from iCloud: something changed.
     func didReceiveRemoteNotification() {
         sync.refresh()
+    }
+
+    func didRegisterForRemoteNotifications() {
+        pushStatus = "Registered"
+    }
+
+    func didFailToRegisterForRemoteNotifications(_ error: Error) {
+        pushStatus = "Not available: \(error.localizedDescription)"
     }
 
     private func setEnabled(_ enabled: Bool) {

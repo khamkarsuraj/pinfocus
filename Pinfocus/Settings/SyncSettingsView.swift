@@ -10,7 +10,7 @@ struct SyncSettingsView: View {
     @EnvironmentObject private var controller: SyncController
 
     var body: some View {
-        SyncSettingsForm(settings: settings, sync: controller.sync)
+        SyncSettingsForm(settings: settings, sync: controller.sync, pushStatus: controller.pushStatus)
     }
 }
 
@@ -19,6 +19,8 @@ struct SyncSettingsView: View {
 struct SyncSettingsForm: View {
     @ObservedObject var settings: SettingsStore
     @ObservedObject var sync: SyncEngine
+    /// From `SyncController`: whether iCloud's silent push can reach this Mac.
+    var pushStatus: String?
     var now: () -> Date = { Date() }
 
     var body: some View {
@@ -74,6 +76,10 @@ struct SyncSettingsForm: View {
                             .controlSize(.small)
                     }
                 }
+            }
+            LabeledContent("Updates") {
+                Text(pushStatus ?? "Checking…")
+                    .foregroundStyle(.secondary)
             }
             if let error = sync.lastError {
                 Label(error, systemImage: "exclamationmark.triangle")
