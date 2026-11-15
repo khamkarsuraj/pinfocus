@@ -48,8 +48,8 @@ keychain and the `SPARKLE_PRIVATE_ED_KEY` repository secret). The appcast is exp
 
 ### Releasing
 
-Pushing a `v1.0`-style tag (or running the Release workflow by hand) builds both channels, with the
-run number as the build number:
+Pushing a `v0.1`-style tag matching `MARKETING_VERSION` (or running the Release workflow by hand)
+builds both channels, with the run number as the build number:
 
 - **TestFlight**: `Pinfocus` archived with Apple Distribution and uploaded to App Store Connect.
 - **Direct download**: `PinfocusDirect` archived with Developer ID, notarized and stapled, wrapped in a
