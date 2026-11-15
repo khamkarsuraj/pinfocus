@@ -46,6 +46,27 @@ with Sparkle's `generate_keys`, account `ed25519`; the private half lives only i
 keychain and the `SPARKLE_PRIVATE_ED_KEY` repository secret). The appcast is expected at
 `https://khamkarsuraj.github.io/pinfocus/appcast.xml` (`SPARKLE_FEED_URL`).
 
+### Releasing
+
+Pushing a `v1.0`-style tag (or running the Release workflow by hand) builds both channels, with the
+run number as the build number:
+
+- **TestFlight**: `Pinfocus` archived with Apple Distribution and uploaded to App Store Connect.
+- **Direct download**: `PinfocusDirect` archived with Developer ID, notarized and stapled, wrapped in a
+  DMG that is notarized again, signed for Sparkle with the private key, and published as a GitHub
+  Release holding `Pinfocus-<version>.dmg`, a `Pinfocus.dmg` copy (the stable
+  `releases/latest/download/Pinfocus.dmg` link on the site) and `appcast.xml`. The Pages workflow then
+  redeploys the site with that appcast at the feed URL. Each release continues the previous release's
+  appcast, so the feed keeps the last three versions (Sparkle's `generate_appcast` default).
+
+The secrets the workflow needs are listed at the top of `.github/workflows/release.yml`. The DMG and
+appcast steps are `Tools/make_direct_release.sh`, which also runs locally against an ad-hoc build for a
+dry run (no notarization, signature from the keychain key):
+
+```sh
+Tools/make_direct_release.sh path/to/Pinfocus.app /tmp/direct-release
+```
+
 ## Tests
 
 ```sh
