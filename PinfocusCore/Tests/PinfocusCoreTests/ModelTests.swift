@@ -50,20 +50,26 @@ struct TimerSnapshotTests {
 struct ReminderScheduleTests {
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-    @Test func onceIsOneReminderAtTheStart() {
+    @Test func onceIsTheStartFallbackAndOneNudgeFiveMinutesIn() {
         let snapshot = TimerSnapshot.running(by: "mac", name: "Studio Mac", at: now, duration: 25 * 60)
         let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
-        #expect(reminders.count == 1)
-        #expect(reminders[0].date == now)
-        #expect(reminders[0].title == "Focus · 25:00 left")
-        #expect(reminders[0].body == "Counting down on Studio Mac. Back to it whenever you're ready.")
+        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [0, 300])
+        #expect(reminders[0].title == "Focus started · 25:00")
+        #expect(reminders[0].body == "On Studio Mac. Open Pinfocus once and the countdown stays on your Lock Screen.")
+        #expect(reminders[1].title == "Time to refocus · 20:00 left")
+        #expect(reminders[1].body == "Counting down on Studio Mac. Back to it whenever you're ready.")
+    }
+
+    @Test func theStartFallbackIsSkippedWhenTheBannerIsUp() {
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60)
+        let reminders = ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false)
+        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [300])
     }
 
     @Test func everyFiveMinutesRepeatsUntilJustBeforeTheEnd() {
         let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60, reminder: .everyFiveMinutes)
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
-        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [0, 300, 600, 900, 1200])
-        #expect(reminders.first?.title == "Focus · 25:00 left")
+        let reminders = ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false)
+        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [300, 600, 900, 1200])
         #expect(reminders.last?.title == "Time to refocus · 05:00 left")
     }
 
@@ -72,8 +78,13 @@ struct ReminderScheduleTests {
         let later = now.addingTimeInterval(7 * 60)
         let reminders = ReminderSchedule.reminders(for: snapshot, now: later)
         #expect(reminders.map { $0.date.timeIntervalSince(later) } == [0, 600])
-        #expect(reminders[0].title == "Focus · 18:00 left")
         #expect(reminders[1].title == "Time to refocus · 08:00 left")
+    }
+
+    @Test func aShortPhaseGetsNoNudge() {
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 4 * 60)
+        #expect(ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false).isEmpty)
+        #expect(ReminderSchedule.reminders(for: snapshot, now: now).count == 1)
     }
 
     @Test func nothingWhilePausedIdleOrOver() {
@@ -87,10 +98,13 @@ struct ReminderScheduleTests {
     }
 
     @Test func breaksHaveTheirOwnCopy() {
-        let snapshot = TimerSnapshot.running(by: "mac", name: "Mac", at: now, duration: 5 * 60, phase: .shortBreak)
+        let snapshot = TimerSnapshot.running(
+            by: "mac", name: "Mac", at: now, duration: 10 * 60, reminder: .everyFiveMinutes, phase: .shortBreak
+        )
         let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
-        #expect(reminders[0].title == "Short break · 05:00 left")
-        #expect(reminders[0].body == "Enjoy the break. Mac will let you know when focus starts again.")
+        #expect(reminders[0].title == "Short break started · 10:00")
+        #expect(reminders[1].title == "Short break · 05:00 left")
+        #expect(reminders[1].body == "Enjoy the break. Mac will let you know when focus starts again.")
     }
 
     @Test func theListStaysUnderTheSystemLimit() {
@@ -104,7 +118,7 @@ struct ReminderFrequencyTests {
         #expect(ReminderFrequency.once.interval == nil)
         #expect(ReminderFrequency.everyFiveMinutes.interval == 300)
         #expect(ReminderFrequency.everyTenMinutes.interval == 600)
-        #expect(ReminderFrequency.allCases.map(\.displayName) == ["Once", "Every 5 minutes", "Every 10 minutes"])
+        #expect(ReminderFrequency.allCases.map(\.displayName) == ["Once, after 5 minutes", "Every 5 minutes", "Every 10 minutes"])
     }
 }
 

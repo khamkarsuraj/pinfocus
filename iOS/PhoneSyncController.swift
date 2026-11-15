@@ -19,6 +19,7 @@ final class PhoneSyncController: ObservableObject {
     private let activity: LiveActivityController
     private let reminders: ReminderScheduler
     private var cancellables = Set<AnyCancellable>()
+    private var applying: Task<Void, Never>?
     private let logger = Logger(subsystem: "app.pinfocus.ios", category: "Sync")
 
     init(
@@ -66,10 +67,13 @@ final class PhoneSyncController: ObservableObject {
         apply()
     }
 
+    /// In front again: the one time a Live Activity can be started, so a phase that began while the phone
+    /// was locked gets its banner now.
     func becameActive() {
         sync.pollInterval = Self.foregroundPollInterval
         sync.refresh()
         reminders.refreshAuthorization()
+        apply()
     }
 
     /// In the background only the push and the hourly heartbeat read the store.
@@ -83,6 +87,7 @@ final class PhoneSyncController: ObservableObject {
         sync.refresh()
         await sync.flush()
         apply()
+        await applying?.value
         return before != sync.snapshot
     }
 
@@ -99,7 +104,16 @@ final class PhoneSyncController: ObservableObject {
 
     // MARK: - Applying a snapshot
 
+    /// Runs after any apply still in flight, so a quick pair of changes lands in order.
     private func apply() {
+        let previous = applying
+        applying = Task { [weak self] in
+            _ = await previous?.value
+            await self?.applyNow()
+        }
+    }
+
+    private func applyNow() async {
         let offered = sync.followedSnapshot
         shown = offered
         guard let offered, offered.isActive else {
@@ -107,7 +121,8 @@ final class PhoneSyncController: ObservableObject {
             reminders.cancel()
             return
         }
-        activity.show(offered)
-        reminders.schedule(for: offered)
+        let bannerIsUp = await activity.show(offered)
+        // The banner is the reminder of record; the notification at the start stands in when there is none.
+        reminders.schedule(for: offered, includeStart: !bannerIsUp)
     }
 }

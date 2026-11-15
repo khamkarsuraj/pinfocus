@@ -33,10 +33,14 @@ final class ReminderScheduler {
         }
     }
 
-    func schedule(for snapshot: TimerSnapshot) {
-        guard scheduledFor.map({ !$0.describesSameTimer(as: snapshot) }) ?? true else { return }
+    private var scheduledWithStart = false
+
+    func schedule(for snapshot: TimerSnapshot, includeStart: Bool = true) {
+        let same = scheduledFor.map { $0.describesSameTimer(as: snapshot) } ?? false
+        guard !same || (includeStart && !scheduledWithStart) else { return }
         scheduledFor = snapshot
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: Date())
+        scheduledWithStart = includeStart || (same && scheduledWithStart)
+        let reminders = ReminderSchedule.reminders(for: snapshot, now: Date(), includeStart: includeStart)
         Task {
             await clearPending()
             for (index, reminder) in reminders.enumerated() {
@@ -59,6 +63,7 @@ final class ReminderScheduler {
     func cancel() {
         guard scheduledFor != nil else { return }
         scheduledFor = nil
+        scheduledWithStart = false
         Task { await clearPending() }
     }
 

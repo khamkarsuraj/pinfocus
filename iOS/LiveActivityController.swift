@@ -14,22 +14,30 @@ final class LiveActivityController {
     private var lastController: String?
     nonisolated private static let logger = Logger(subsystem: "app.pinfocus.ios", category: "LiveActivity")
 
-    /// Shows `snapshot`: a new activity for a new controller, an update otherwise. Nothing when the user
-    /// has turned Live Activities off for the app, and nothing when the content is unchanged.
-    func show(_ snapshot: TimerSnapshot) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    /// True after a request or update succeeded; the Lock Screen and Dynamic Island are showing the timer.
+    private(set) var isLive = false
+
+    /// Shows `snapshot`: a new activity for a new controller, an update otherwise. Returns whether the
+    /// activity is up. Starting one only works while the app is in front; the system refuses it from the
+    /// background, so the next foreground `show` tries again.
+    @discardableResult
+    func show(_ snapshot: TimerSnapshot) async -> Bool {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
         let state = PinfocusActivityAttributes.ContentState(snapshot: snapshot)
         let controller = snapshot.controllerName
-        guard state != lastState || controller != lastController else { return }
-        lastState = state
-        lastController = controller
-        Task.detached(priority: .userInitiated) {
+        if isLive, state == lastState, controller == lastController { return true }
+        let live = await Task.detached(priority: .userInitiated) {
             await Self.apply(state, controller: controller)
-        }
+        }.value
+        isLive = live
+        lastState = live ? state : nil
+        lastController = live ? controller : nil
+        return live
     }
 
     /// Ends every activity of the app's, including one left from a previous launch.
     func end() {
+        isLive = false
         lastState = nil
         lastController = nil
         Task.detached(priority: .userInitiated) {
@@ -37,7 +45,8 @@ final class LiveActivityController {
         }
     }
 
-    nonisolated private static func apply(_ state: PinfocusActivityAttributes.ContentState, controller: String) async {
+    /// True when an activity shows `state` afterwards.
+    nonisolated private static func apply(_ state: PinfocusActivityAttributes.ContentState, controller: String) async -> Bool {
         let activities = Activity<PinfocusActivityAttributes>.activities
         let current = activities.first { $0.attributes.controllerName == controller && $0.activityState == .active }
         for stale in activities where stale.id != current?.id {
@@ -45,7 +54,7 @@ final class LiveActivityController {
         }
         if let current {
             await current.update(using: state)
-            return
+            return true
         }
         do {
             _ = try Activity.request(
@@ -53,8 +62,10 @@ final class LiveActivityController {
                 contentState: state,
                 pushType: nil
             )
+            return true
         } catch {
             logger.error("Could not start the Live Activity: \(error, privacy: .public)")
+            return false
         }
     }
 
