@@ -24,7 +24,8 @@ concurrency:
 jobs:
   deploy:
     name: Deploy site
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Runs after every finished Release, including one where only the TestFlight job failed: the appcast
+    # step takes whatever the latest release holds, so a failed direct job changes nothing.
     runs-on: ubuntu-latest
     environment:
       name: github-pages
