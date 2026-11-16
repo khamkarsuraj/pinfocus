@@ -6,6 +6,14 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B1000020 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000011 /* PinfocusCore */; };
+		B1000021 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000012 /* PinfocusCore */; };
+		B1000022 /* PinfocusWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1000004 /* PinfocusWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B1000023 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B1000007 /* AppIcon.icon */; };
+		A10000C2 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000C1 /* PinfocusCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A1000020 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,11 +22,22 @@
 			remoteGlobalIDString = A1000001;
 			remoteInfo = Pinfocus;
 		};
+		B1000030 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1000002;
+			remoteInfo = PinfocusWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A1000002 /* Pinfocus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinfocus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000004 /* PinfocusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinfocusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000003 /* Pinfocus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinfocus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000004 /* PinfocusWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PinfocusWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000007 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Pinfocus/Resources/AppIcon.icon; sourceTree = "<group>"; };
+		B1000008 /* iOSSupport */ = {isa = PBXFileReference; lastKnownFileType = folder; path = iOSSupport; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +51,16 @@
 			path = PinfocusTests;
 			sourceTree = "<group>";
 		};
+		B1000005 /* iOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		B1000006 /* iOSWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iOSWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -39,6 +68,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000C2 /* PinfocusCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -46,6 +76,22 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000040 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000020 /* PinfocusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000041 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000021 /* PinfocusCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -57,6 +103,9 @@
 			children = (
 				A1000005 /* Pinfocus */,
 				A1000006 /* PinfocusTests */,
+				B1000005 /* iOS */,
+				B1000006 /* iOSWidgets */,
+				B1000008 /* iOSSupport */,
 				A1000008 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +115,8 @@
 			children = (
 				A1000002 /* Pinfocus.app */,
 				A1000004 /* PinfocusTests.xctest */,
+				B1000003 /* Pinfocus.app */,
+				B1000004 /* PinfocusWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -91,6 +142,7 @@
 			);
 			name = Pinfocus;
 			packageProductDependencies = (
+				A10000C1 /* PinfocusCore */,
 			);
 			productName = Pinfocus;
 			productReference = A1000002 /* Pinfocus.app */;
@@ -119,6 +171,54 @@
 			productReference = A1000004 /* PinfocusTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		B1000001 /* PinfocusiOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000050 /* Build configuration list for PBXNativeTarget "PinfocusiOS" */;
+			buildPhases = (
+				B1000060 /* Sources */,
+				B1000040 /* Frameworks */,
+				B1000070 /* Resources */,
+				B1000080 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1000031 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B1000005 /* iOS */,
+			);
+			name = PinfocusiOS;
+			packageProductDependencies = (
+				B1000011 /* PinfocusCore */,
+			);
+			productName = PinfocusiOS;
+			productReference = B1000003 /* Pinfocus.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B1000002 /* PinfocusWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000051 /* Build configuration list for PBXNativeTarget "PinfocusWidgets" */;
+			buildPhases = (
+				B1000061 /* Sources */,
+				B1000041 /* Frameworks */,
+				B1000071 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B1000006 /* iOSWidgets */,
+			);
+			name = PinfocusWidgets;
+			packageProductDependencies = (
+				B1000012 /* PinfocusCore */,
+			);
+			productName = PinfocusWidgets;
+			productReference = B1000004 /* PinfocusWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -136,6 +236,12 @@
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = A1000001;
 					};
+					B1000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B1000002 = {
+						CreatedOnToolsVersion = 26.0;
+					};
 				};
 			};
 			buildConfigurationList = A1000052 /* Build configuration list for PBXProject "Pinfocus" */;
@@ -147,6 +253,9 @@
 			);
 			mainGroup = A1000007;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A10000C0 /* XCLocalSwiftPackageReference "PinfocusCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000008 /* Products */;
 			projectDirPath = "";
@@ -154,6 +263,8 @@
 			targets = (
 				A1000001 /* Pinfocus */,
 				A1000003 /* PinfocusTests */,
+				B1000001 /* PinfocusiOS */,
+				B1000002 /* PinfocusWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -173,7 +284,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1000070 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000023 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000071 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1000080 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1000022 /* PinfocusWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		A1000080 /* SwiftLint */ = {
@@ -212,6 +352,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1000060 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -219,6 +373,11 @@
 			isa = PBXTargetDependency;
 			target = A1000001 /* Pinfocus */;
 			targetProxy = A1000020 /* PBXContainerItemProxy */;
+		};
+		B1000031 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1000002 /* PinfocusWidgets */;
+			targetProxy = B1000030 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -355,8 +514,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Pinfocus/Pinfocus.entitlements;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -387,8 +546,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Pinfocus/Pinfocus.entitlements;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -416,8 +575,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -436,8 +595,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -449,6 +608,144 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pinfocus.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pinfocus";
+			};
+			name = Release;
+		};
+		B1000090 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusiOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusiOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios;
+				PRODUCT_NAME = Pinfocus;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1000091 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusiOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusiOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios;
+				PRODUCT_NAME = Pinfocus;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B1000092 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1000093 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -482,7 +779,47 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B1000050 /* Build configuration list for PBXNativeTarget "PinfocusiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000090 /* Debug */,
+				B1000091 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000051 /* Build configuration list for PBXNativeTarget "PinfocusWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000092 /* Debug */,
+				B1000093 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000C0 /* XCLocalSwiftPackageReference "PinfocusCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = PinfocusCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000C1 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
+		B1000011 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
+		B1000012 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A1000000 /* Project object */;
 }

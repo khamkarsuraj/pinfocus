@@ -1,11 +1,15 @@
 import Combine
 import Foundation
+import PinfocusCore
 
 /// Single source of truth for the Pomodoro timer. No UI.
 ///
 /// Remaining time is a pure function of `endDate` (running) or `pausedRemaining` (paused),
 /// never of counted ticks, so sleep/wake and clock changes need no correction (FR-3).
 /// Every surface (pins, chip, popover) observes this one object (design principle 2).
+///
+/// With Sync on, another Mac's timer can be followed (#106): `follow(_:)` mirrors its snapshot here and
+/// `remoteController` names it. Any control on this Mac takes the timer over again.
 @MainActor
 final class TimerEngine: ObservableObject {
     /// Emitted once when a phase ends by running out (not on `skip()` or `reset()`).
@@ -28,7 +32,15 @@ final class TimerEngine: ObservableObject {
     /// Applies to the next phase; the running phase keeps its end date.
     var configuration: TimerConfiguration
 
-    var roundsPerSet: Int { configuration.roundsPerSet }
+    /// The Mac controlling this timer while it is followed over Sync (#106); nil while this Mac controls it.
+    @Published private(set) var remoteController: String?
+    /// The followed phase's length and round structure, which may differ from this Mac's own settings.
+    private var followedPhaseDuration: TimeInterval?
+    private var followedRoundsPerSet: Int?
+
+    var isFollowing: Bool { remoteController != nil }
+
+    var roundsPerSet: Int { followedRoundsPerSet ?? configuration.roundsPerSet }
 
     let phaseDidEnd = PassthroughSubject<PhaseTransition, Never>()
 
@@ -56,7 +68,7 @@ final class TimerEngine: ObservableObject {
     func remaining(at now: Date) -> TimeInterval {
         switch state {
         case .idle:
-            return configuration.duration(for: phase)
+            return currentPhaseDuration
         case .paused:
             return pausedRemaining ?? 0
         case .running:
@@ -72,14 +84,14 @@ final class TimerEngine: ObservableObject {
 
     /// Full length of the current phase, for progress rings.
     var currentPhaseDuration: TimeInterval {
-        configuration.duration(for: phase)
+        followedPhaseDuration ?? configuration.duration(for: phase)
     }
 
     /// The phase that follows the current one: a break after focus, long once the set's last round is
     /// done, and focus after either break.
     var nextPhase: TimerPhase {
         switch phase {
-        case .focus: round >= configuration.roundsPerSet ? .longBreak : .shortBreak
+        case .focus: round >= roundsPerSet ? .longBreak : .shortBreak
         case .shortBreak, .longBreak: .focus
         }
     }
@@ -88,6 +100,7 @@ final class TimerEngine: ObservableObject {
 
     /// Starts the current phase from its full duration, or resumes if paused.
     func start() {
+        takeControl()
         switch state {
         case .running:
             return
@@ -99,6 +112,7 @@ final class TimerEngine: ObservableObject {
     }
 
     func pause() {
+        takeControl()
         guard state == .running, let endDate else { return }
         tickDate = clock.now()
         pausedRemaining = max(0, endDate.timeIntervalSince(tickDate))
@@ -108,6 +122,7 @@ final class TimerEngine: ObservableObject {
     }
 
     func resume() {
+        takeControl()
         guard state == .paused, let pausedRemaining else { return }
         beginPhase(phase, duration: pausedRemaining)
     }
@@ -124,6 +139,7 @@ final class TimerEngine: ObservableObject {
     /// Advances to the next phase without emitting `phaseDidEnd`.
     /// A running timer keeps running into the next phase; a paused or idle one lands idle.
     func skip() {
+        takeControl()
         let wasRunning = state == .running
         let next = advancePhase()
         if wasRunning {
@@ -137,6 +153,7 @@ final class TimerEngine: ObservableObject {
     /// phase keeps running; a paused or idle one lands idle at the full length. The round stays, and
     /// `phaseDidEnd` is not emitted.
     func restart() {
+        takeControl()
         let duration = configuration.duration(for: phase)
         if state == .running {
             beginPhase(phase, duration: duration)
@@ -147,10 +164,56 @@ final class TimerEngine: ObservableObject {
 
     /// Back to focus, round 1, idle.
     func reset() {
+        takeControl()
         tickSource.stop()
         phase = .focus
         round = 1
         settleIdle(in: .focus)
+    }
+
+    // MARK: - Following another Mac (#106)
+
+    /// Mirrors `snapshot`, written by another Mac, until a control here takes the timer back. Running
+    /// counts down from the snapshot's end date, so it carries on if that Mac goes offline.
+    func follow(_ snapshot: TimerSnapshot) {
+        remoteController = snapshot.controllerName
+        round = snapshot.round
+        switch snapshot.state {
+        case .running:
+            if let endDate = snapshot.endDate {
+                phase = snapshot.phase
+                tickDate = clock.now()
+                self.endDate = endDate
+                pausedRemaining = nil
+                state = .running
+                tickSource.start { [weak self] in self?.tick() }
+            } else {
+                settleIdle(in: snapshot.phase)
+            }
+        case .paused:
+            tickSource.stop()
+            phase = snapshot.phase
+            tickDate = clock.now()
+            endDate = nil
+            pausedRemaining = snapshot.pausedRemaining ?? 0
+            state = .paused
+        case .idle:
+            settleIdle(in: snapshot.phase)
+        }
+        followedPhaseDuration = snapshot.phaseDuration
+        followedRoundsPerSet = snapshot.roundsPerSet
+    }
+
+    /// The other Mac stopped sharing: what is on screen stays, now as this Mac's own timer.
+    func stopFollowing() {
+        takeControl()
+    }
+
+    /// A control on this Mac makes its timer the one that counts. The phase on screen keeps its followed
+    /// length until the next phase begins, so the ring does not jump.
+    private func takeControl() {
+        remoteController = nil
+        followedRoundsPerSet = nil
     }
 
     // MARK: - Ticking
@@ -169,6 +232,7 @@ final class TimerEngine: ObservableObject {
     // MARK: - Private
 
     private func beginPhase(_ newPhase: TimerPhase, duration: TimeInterval) {
+        followedPhaseDuration = nil
         phase = newPhase
         tickDate = clock.now()
         endDate = tickDate.addingTimeInterval(duration)
@@ -178,6 +242,7 @@ final class TimerEngine: ObservableObject {
     }
 
     private func settleIdle(in newPhase: TimerPhase) {
+        followedPhaseDuration = nil
         tickSource.stop()
         tickDate = clock.now()
         phase = newPhase
@@ -189,7 +254,8 @@ final class TimerEngine: ObservableObject {
     private func completePhase() {
         let previous = phase
         let next = advancePhase()
-        if configuration.autoStartNextPhase {
+        // A followed timer waits for its controller to start the next phase.
+        if configuration.autoStartNextPhase, !isFollowing {
             beginPhase(next, duration: configuration.duration(for: next))
         } else {
             settleIdle(in: next)

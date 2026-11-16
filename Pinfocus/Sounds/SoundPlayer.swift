@@ -2,6 +2,7 @@ import AVFoundation
 import Combine
 import Foundation
 import OSLog
+import PinfocusCore
 
 /// Where sound actually comes out. `AVAudioPlayerOutput` is the real one; tests record the calls.
 @MainActor

@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let soundPlayer: SoundPlayer
     let pointerCountdown: PointerCountdownController
     let launchAtLogin: LaunchAtLoginController
+    /// Sync with iPhone, iPad and other Macs (#102). Idle until Settings › Sync turns it on.
+    let syncController: SyncController
     #if DIRECT_DISTRIBUTION
     /// Direct-download build only: Sparkle's daily update check.
     let updates = UpdateController()
@@ -34,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         soundPlayer = SoundPlayer(engine: engine, settings: settings)
         pointerCountdown = PointerCountdownController(engine: engine, settings: settings)
         launchAtLogin = LaunchAtLoginController(settings: settings)
+        syncController = SyncController(engine: engine, settings: settings)
         #if DIRECT_DISTRIBUTION
         softwareUpdates = updates.makeSoftwareUpdates()
         #else
@@ -85,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         pointerCountdown.start()
         launchAtLogin.start()
         softwareUpdates.start()
+        syncController.start()
+        // iCloud's silent push on a change in the store (#103). No permission prompt: nothing is shown.
+        NSApp.registerForRemoteNotifications()
         #if DIRECT_DISTRIBUTION
         // Last, so the network request never competes with the first paint.
         updates.start()
@@ -112,6 +118,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        syncController.didReceiveRemoteNotification()
+    }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        syncController.didRegisterForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        syncController.didFailToRegisterForRemoteNotifications(error)
     }
 
     /// A click on the Dock icon (shown when "Show Dock icon" is on, FR-20) brings forward the window that

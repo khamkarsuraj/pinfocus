@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import PinfocusCore
 import Testing
 @testable import Pinfocus
 

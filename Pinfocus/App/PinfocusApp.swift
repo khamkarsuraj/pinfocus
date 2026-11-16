@@ -15,6 +15,7 @@ struct PinfocusApp: App {
                 .environmentObject(appDelegate.launchAtLogin)
                 .environmentObject(appDelegate.onboarding)
                 .environmentObject(appDelegate.softwareUpdates)
+                .environmentObject(appDelegate.syncController)
         }
     }
 }

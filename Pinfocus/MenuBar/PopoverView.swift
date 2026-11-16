@@ -1,3 +1,4 @@
+import PinfocusCore
 import SwiftUI
 
 /// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause,
@@ -38,13 +39,21 @@ struct PopoverView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text(isPaused ? "Paused" : engine.phase.displayName)
-                .font(.headline)
-            Spacer()
-            Text("Round \(engine.round) of \(engine.roundsPerSet)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(isPaused ? "Paused" : engine.phase.displayName)
+                    .font(.headline)
+                Spacer()
+                Text("Round \(engine.round) of \(engine.roundsPerSet)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            // A timer another Mac controls (#106). Any control below takes it over.
+            if let controller = engine.remoteController {
+                Label("Synced from \(controller)", systemImage: "icloud")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }

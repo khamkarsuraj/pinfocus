@@ -20,17 +20,21 @@
 <body>
 <main>
   <h1>Pinfocus privacy policy</h1>
-  <p class="date">Effective 14 November 2026</p>
+  <p class="date">Effective 14 November 2026 · updated for Sync</p>
 
   <h2>Summary</h2>
-  <p>Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac. The Mac App Store version has no network code at all; the version downloaded from this site connects to the internet for one purpose, checking for updates, described below.</p>
+  <p>Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac unless you turn on Sync, which shares the running timer between your own devices through your iCloud account, described below. The Mac App Store version has no network code of its own; the version downloaded from this site connects to the internet for one purpose, checking for updates, also described below.</p>
+
+  <h2>Sync (optional)</h2>
+  <p>Settings › Sync is off by default. When you turn it on, Pinfocus writes the state of the running timer (phase, round, end time, which of your devices it is meant for, and the reminder frequency you chose) and a small record describing each device (its name, model, app version and when it was last seen) to the private database of your own iCloud account, using Apple's CloudKit. Only devices signed in to that iCloud account can read it. The developer runs no server and cannot see any of it. Apple's iCloud terms apply to the storage. Turning Sync off deletes this device's record and, if this Mac was running the timer, the timer record; deleting the app's iCloud data in System Settings › iCloud removes everything.</p>
+  <p>Pinfocus for iPhone and iPad reads the same records to show the countdown and to post reminders on the device itself (local notifications; nothing is sent to anyone). The iCloud service, not the app, does the networking, which is why the Mac App Store version still needs no network entitlement of its own.</p>
 
   <h2>What the app stores</h2>
   <p>Pinfocus keeps its settings in the app's own sandboxed preferences on your Mac: timer lengths, pin positions, sound choices, appearance options, whether onboarding has been completed, and the three onboarding answers (phone pickups per hour, minutes per pickup, working hours per day). These are used only to run the app and are never transmitted. Deleting the app's container (<code>~/Library/Containers/app.pinfocus.mac</code>) removes them.</p>
 
   <h2>What the app does not do</h2>
   <ul>
-    <li>The Mac App Store version makes no network requests. It has no networking code and no network entitlement, so the system sandbox would block one.</li>
+    <li>The Mac App Store version makes no network requests of its own. It has no networking code and no network entitlement, so the system sandbox would block one; Sync, when on, goes through the system's iCloud service.</li>
     <li>It includes no analytics, advertising or tracking software development kits.</li>
     <li>It does not read your clipboard, files, contacts, calendar, location, camera or microphone, and asks for no permissions.</li>
   </ul>

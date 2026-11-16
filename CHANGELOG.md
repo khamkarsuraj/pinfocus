@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2 (unreleased)
+
+Sync (#102): the running timer on your iPhone, iPad and other Macs.
+
+- Settings › Sync: share the timer through your iCloud account, pick which devices get it, and choose how often iPhone and iPad remind you (once, every 5 minutes, every 10 minutes). Off by default; nothing leaves your iCloud account
+- Pinfocus for iPhone and iPad: a view-only companion that shows the Mac's countdown as a Live Activity on the Lock Screen and in the Dynamic Island, with Lock Screen reminders while a phase runs. Breaks included
+- Other Macs with Sync on show the same timer in their pins and chip; any control there takes it over. Each Mac can opt out of following
+- The device list and toggles are cached, so Settings › Sync is filled on launch before iCloud answers
+
 ## 1.0.0 (unreleased)
 
 Initial release.

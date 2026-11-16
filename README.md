@@ -23,7 +23,30 @@ On launch the app shows a chip in the menu bar and a floating pin on every displ
 displays” off there is one pin, on the menu bar display until you drag it to another one. Click the chip for the popover; right-click it for a
 minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
 main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance,
-Sounds and About tabs; every change applies live.
+Sounds, Sync and About tabs; every change applies live.
+
+The command above builds without signing (`CODE_SIGNING_ALLOWED=NO` is what CI passes). The iCloud
+and push entitlements that Sync needs make Xcode ask for a provisioning profile otherwise. The team is
+set in the project, so building from Xcode once registers the Mac, creates the development profile and
+turns the iCloud and push capabilities on for the App ID; after that, `xcodebuild` can sign too.
+
+### Sync with iPhone, iPad and other Macs
+
+Settings › Sync shares the running timer through the user's iCloud account (the CloudKit private
+database in the container `iCloud.app.pinfocus`; nothing leaves the account and there is no server of
+ours). It is off by default. The Mac that starts a timer writes one `Timer` record; every device with
+Sync on keeps a `Device` record, which is what the device list in Settings shows. A database
+subscription delivers a silent push on every change, so nothing polls.
+
+- **iPhone and iPad** run the `PinfocusiOS` target: a view-only screen plus a Live Activity on the Lock
+  Screen and in the Dynamic Island (`PinfocusWidgets`), and Lock Screen reminders at the frequency chosen
+  on the Mac (once, every 5 minutes, every 10 minutes). iOS 16.1 or later.
+- **Other Macs** with “Follow timers started on other Macs” on show the same countdown in their pins
+  and chip; any control there takes the timer over.
+
+```sh
+xcodebuild -project Pinfocus.xcodeproj -scheme PinfocusiOS -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
 
 ### Direct-download build
 
@@ -70,11 +93,13 @@ Tools/make_direct_release.sh path/to/Pinfocus.app /tmp/direct-release
 ## Tests
 
 ```sh
-xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' test
+xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+swift test --package-path PinfocusCore
 ```
 
-Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `ManualClock` and a
-`ManualTickSource`, so sleep/wake and clock jumps are simulated without waiting.
+Tests use Swift Testing and live in `PinfocusTests` and `PinfocusCore/Tests`. The timer tests drive a
+`ManualClock` and a `ManualTickSource`, so sleep/wake and clock jumps are simulated without waiting; the
+Sync tests drive `SyncEngine` with an in-memory store, so no iCloud account is involved.
 
 ## Layout
 
@@ -88,6 +113,12 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | `Pinfocus/Pointer` | The countdown bubble that follows the pointer through the last 5 or 10 seconds of a phase |
 | `Pinfocus/Sounds` | `SoundPlayer` (plays the chosen sound when a phase ends) and the `BundledSound` list |
 | `Pinfocus/Onboarding` | First-launch flow (M5) |
+| `Pinfocus/Sync` | `SyncController`: publishes this Mac's timer and follows another Mac's |
+| `Pinfocus/Settings/SyncSettingsView.swift` | Settings › Sync: the iCloud toggle, reminder frequency and device list |
+| `PinfocusCore` | Swift package shared with iOS: the timer's value types, `PinTimeFormatter`, `TimerSnapshot`, `SyncDevice`, `SyncEngine`, `CloudKitSyncTransport`, `ReminderSchedule` and the Live Activity attributes |
+| `iOS` | Pinfocus for iPhone and iPad: the screen, the Live Activity controller and the reminder scheduler |
+| `iOSWidgets` | The Live Activity's Lock Screen and Dynamic Island views |
+| `iOSSupport` | The iOS targets' Info.plist additions and entitlements |
 | `Pinfocus/Resources` | Asset catalog and the bundled sounds (`Sounds/`, with `LICENSES.md`) |
 | `Tools` | `generate_sounds.py` (bundled sounds), `generate_app_icon.swift`, `measure_performance.sh` and `measure_timer_accuracy.py` (the numbers below), `appstore_screenshots.sh` (App Store screenshots from the real views) |
 | `AppStore` | Listing copy, review notes and the privacy answers for App Store Connect; `screenshots/` is generated and not committed |

@@ -1,9 +1,13 @@
 included:
   - Pinfocus
   - PinfocusTests
+  - PinfocusCore
+  - iOS
+  - iOSWidgets
 
 excluded:
   - .build
+  - PinfocusCore/.build
   - DerivedData
   - docs
 
