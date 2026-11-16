@@ -186,6 +186,33 @@ struct MenuBarControllerTests {
         )
     }
 
+    /// A transient popover closed itself under every chip click while another app was full screen (#113):
+    /// the activation that `show` used to ask for was withdrawn again within a quarter of a second, and
+    /// AppKit closes transient popovers when the app deactivates. The controller closes the popover itself.
+    @Test func thePopoverIsClosedByTheControllerNotByAppKit() {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        defer { controller.stop() }
+
+        #expect(controller.preparePopover().behavior == .applicationDefined)
+    }
+
+    @Test func anotherAppComingForwardClosesThePopoverAndOurOwnActivationDoesNot() {
+        let ours = ProcessInfo.processInfo.processIdentifier
+        #expect(!MenuBarController.activationClosesPopover(pid: ours))
+        #expect(MenuBarController.activationClosesPopover(pid: ours + 1))
+    }
+
+    @Test func workspaceObserversOnlyLiveWhileThePopoverIsShown() {
+        let engine = TimerEngine(tickSource: ManualTickSource())
+        let controller = MenuBarController(engine: engine, settings: makeSettings())
+        controller.start()
+        #expect(controller.workspaceObservers.isEmpty)
+        controller.stop()
+        #expect(controller.workspaceObservers.isEmpty)
+    }
+
     @Test func stopRemovesTheStatusItem() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let controller = MenuBarController(engine: engine, settings: makeSettings())

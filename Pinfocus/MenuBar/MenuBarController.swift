@@ -12,9 +12,13 @@ import SwiftUI
 /// Left click toggles the popover; right click or Control-click shows `StatusMenu` as a fallback. The chip
 /// is re-rendered from `ChipImage` whenever the engine publishes, and skipped when nothing visible changed.
 ///
-/// The popover closes on any click outside it, as Apple's own menu bar extras do: a transient popover
-/// handles clicks inside this app, and `outsideClickMonitors` cover clicks on other apps' menu bar items,
-/// which never reach this process.
+/// The popover closes on any click outside it, as Apple's own menu bar extras do, and when the user moves
+/// to another app or Space. It is `applicationDefined`, so this controller does all the closing itself:
+/// `outsideClickMonitors` see clicks anywhere else (including other apps' menu bar items, which never
+/// reach this process), `workspaceObservers` see the app and Space changes, Escape goes through the hosting
+/// controller, and the chip click toggles it. A transient popover closed itself on every chip click while
+/// another app was full screen: the app's activation is taken away again within a quarter of a second
+/// there, and AppKit closes transient popovers when the app deactivates (#113).
 @MainActor
 final class MenuBarController: NSObject, NSPopoverDelegate {
     private let engine: TimerEngine
@@ -27,6 +31,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private(set) var lastContent: ChipContent?
     private(set) var highlightPanel: ChipHighlightPanel?
     private(set) var outsideClickMonitors: [Any] = []
+    private(set) var workspaceObservers: [any NSObjectProtocol] = []
     private var cancellables = Set<AnyCancellable>()
 
     init(engine: TimerEngine, settings: SettingsStore, checkForUpdates: (@MainActor () -> Void)? = nil) {
@@ -67,7 +72,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         cancellables.removeAll()
         popover?.performClose(nil)
         popover = nil
-        removeOutsideClickMonitors()
+        removeCloseWatchers()
         endHighlight()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
@@ -150,15 +155,63 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         }
     }
 
+    /// The app is not activated for the popover. AppKit lends the popover's window key focus while it is
+    /// up, which is how Escape and the buttons work from an inactive app (and all that macOS 14 and later
+    /// grant a status item click anyway). Activating as well gave nothing over a normal Space and broke
+    /// the popover over a full-screen app: the activation was granted and withdrawn again a moment later,
+    /// and the deactivation closed the popover before the user could click anything.
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         let popover = preparePopover()
-        // Key events only reach the popover while the app is active and its window is key;
-        // `popoverDidClose` hands activation back to the app the user came from.
-        ActivationHelper.shared.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        installCloseWatchers()
+    }
+
+    // MARK: - Closing
+
+    /// Installs everything that closes the popover for as long as it is shown: the outside-click
+    /// monitors, and observers for another app coming to the front or the active Space changing.
+    private func installCloseWatchers() {
         installOutsideClickMonitors()
+        installWorkspaceObservers()
+    }
+
+    private func removeCloseWatchers() {
+        removeOutsideClickMonitors()
+        removeWorkspaceObservers()
+    }
+
+    /// A ⌘-Tab or a click that brings another app forward, or a swipe to another Space, closes the
+    /// popover the way the system's own menu bar extras close theirs. Our own activation (Settings…
+    /// from the popover) is not a reason to close.
+    private func installWorkspaceObservers() {
+        removeWorkspaceObservers()
+        let center = NSWorkspace.shared.notificationCenter
+        let activation = center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let pid = app?.processIdentifier, Self.activationClosesPopover(pid: pid) else { return }
+            Task { @MainActor in self?.closePopoverIfShown() }
+        }
+        let space = center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.closePopoverIfShown() }
+        }
+        workspaceObservers = [activation, space]
+    }
+
+    private func removeWorkspaceObservers() {
+        let center = NSWorkspace.shared.notificationCenter
+        workspaceObservers.forEach(center.removeObserver)
+        workspaceObservers.removeAll()
+    }
+
+    /// True when the app that came to the front is not this one.
+    nonisolated static func activationClosesPopover(pid: pid_t) -> Bool {
+        pid != ProcessInfo.processInfo.processIdentifier
     }
 
     // MARK: - Outside clicks
@@ -172,12 +225,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         removeOutsideClickMonitors()
         let global = NSEvent.addGlobalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] event in
             if let self, clickIsOutsidePopover(event) {
-                Task { @MainActor in self.closePopoverForOutsideClick() }
+                Task { @MainActor in self.closePopoverIfShown() }
             }
         }
         let local = NSEvent.addLocalMonitorForEvents(matching: Self.mouseDownMask) { [weak self] event in
             if let self, clickIsOutsidePopover(event) {
-                Task { @MainActor in self.closePopoverForOutsideClick() }
+                Task { @MainActor in self.closePopoverIfShown() }
             }
             return event
         }
@@ -211,7 +264,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         return !windows.contains { $0.frame.contains(point) }
     }
 
-    private func closePopoverForOutsideClick() {
+    private func closePopoverIfShown() {
         guard let popover, popover.isShown else { return }
         popover.performClose(nil)
     }
@@ -226,7 +279,9 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     private func makePopover() -> NSPopover {
         let popover = NSPopover()
-        popover.behavior = .transient
+        // Closing is this controller's job (see the class note); a transient popover would close itself
+        // the moment a full-screen Space takes the app's activation away again.
+        popover.behavior = .applicationDefined
         // Reduce Motion: the popover appears in place instead of growing out of the chip (#27).
         popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         popover.delegate = self
@@ -239,7 +294,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
-            removeOutsideClickMonitors()
+            removeCloseWatchers()
             ActivationHelper.shared.yieldIfIdle()
             releasePopoverAfterClose()
         }
