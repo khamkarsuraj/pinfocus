@@ -1,35 +1,34 @@
 import Foundation
 
-/// The phone's reminder (#117): while the Mac's focus phase runs, every app on the iPhone or iPad is shielded
-/// through Screen Time, and opening one shows a full-screen panel with the time left and a "Not now" button.
-/// This is the pure part: whether to shield, what the panel says, and what "Not now" means for the chosen
-/// reminder frequency. The app and its three Screen Time extensions share it through `ShieldStateStore`.
+/// The phone's reminder (#117): while the Mac's focus phase runs and the phone is being used, a full-screen
+/// panel pops over whatever app is open, with the time left and a "Not now" button. Under it is a Screen
+/// Time shield, applied only at the moment a reminder is due and lifted by "Not now", so the Home Screen is
+/// not dimmed for the whole phase. This is the pure part: whether the shield should be up right now, what
+/// the panel says, and what "Not now" means for the chosen reminder frequency. The app and its three
+/// Screen Time extensions share it through `ShieldStateStore`.
 public enum FocusShield {
-    /// What the extensions need from the app: the timer aimed at this device, and the current snooze.
+    /// What the extensions need from the app: the timer aimed at this device and where the reminder stands.
     public struct State: Codable, Equatable, Sendable {
         public var snapshot: TimerSnapshot?
         public var deviceID: String
-        public var snooze: Snooze?
+        /// The focus phase `due` and `doneForPhase` refer to; a new phase resets both.
+        public var phaseID: String?
+        /// A reminder is due: the usage monitor fired, and the shield is up until "Not now".
+        public var due: Bool
+        /// "Not now" with the reminder set to once per focus: nothing more this phase.
+        public var doneForPhase: String?
 
-        public init(snapshot: TimerSnapshot?, deviceID: String, snooze: Snooze? = nil) {
+        public init(snapshot: TimerSnapshot?, deviceID: String, phaseID: String? = nil, due: Bool = false, doneForPhase: String? = nil) {
             self.snapshot = snapshot
             self.deviceID = deviceID
-            self.snooze = snooze
-        }
-    }
-
-    /// "Not now" was tapped during `phaseID`. With `until` nil the shield stays down for the rest of that
-    /// phase; otherwise the usage monitor brings it back after the reminder interval of phone use, and `until`
-    /// is the wall-clock fallback the app checks the next time it runs.
-    public struct Snooze: Codable, Equatable, Sendable {
-        public var phaseID: String
-        public var until: Date?
-
-        public init(phaseID: String, until: Date?) {
             self.phaseID = phaseID
-            self.until = until
+            self.due = due
+            self.doneForPhase = doneForPhase
         }
     }
+
+    /// Phone use during focus before the first reminder. Screen Time counts use in whole minutes.
+    public static let firstReminderAfter: TimeInterval = 60
 
     /// One focus phase: a new round or a resumed phase (new end date) starts the reminder over.
     public static func phaseID(_ snapshot: TimerSnapshot) -> String {
@@ -37,28 +36,56 @@ public enum FocusShield {
         return "\(snapshot.controllerID)|\(snapshot.phase.rawValue)|\(snapshot.round)|\(end)"
     }
 
-    /// A running focus phase aimed at this device that has not ended. Breaks, pauses and idle never shield.
-    public static func wantsShield(_ snapshot: TimerSnapshot?, deviceID: String, now: Date) -> Bool {
+    /// A running focus phase aimed at this device that has not ended. Breaks, pauses and idle never remind.
+    public static func wantsReminders(_ snapshot: TimerSnapshot?, deviceID: String, now: Date) -> Bool {
         guard let snapshot, snapshot.phase == .focus, snapshot.state == .running, snapshot.targets(deviceID),
               let endDate = snapshot.endDate else { return false }
         return endDate > now
     }
 
-    public static func isSnoozed(_ snooze: Snooze?, for snapshot: TimerSnapshot, now: Date) -> Bool {
-        guard let snooze, snooze.phaseID == phaseID(snapshot) else { return false }
-        guard let until = snooze.until else { return true }
-        return until > now
+    /// Reminders are wanted and "Not now" has not ended them for this phase: the usage monitor should run.
+    public static func isArmed(_ state: State, now: Date) -> Bool {
+        guard let snapshot = state.snapshot, wantsReminders(snapshot, deviceID: state.deviceID, now: now) else { return false }
+        return state.doneForPhase != phaseID(snapshot)
     }
 
-    /// The one answer the app and the extensions act on.
+    /// The one answer the panel and the shield act on: armed, and a reminder is due.
     public static func shouldShield(_ state: State, now: Date) -> Bool {
-        guard let snapshot = state.snapshot, wantsShield(snapshot, deviceID: state.deviceID, now: now) else { return false }
-        return !isSnoozed(state.snooze, for: snapshot, now: now)
+        isArmed(state, now: now) && state.due
     }
 
-    /// What "Not now" at `now` means for `snapshot`'s reminder frequency.
-    public static func snooze(_ snapshot: TimerSnapshot, from now: Date) -> Snooze {
-        Snooze(phaseID: phaseID(snapshot), until: snapshot.reminderFrequency.interval.map { now.addingTimeInterval($0) })
+    /// `state` brought up to date with `snapshot`: a new phase (or none) forgets the old reminder.
+    public static func updated(_ state: State, with snapshot: TimerSnapshot?, deviceID: String) -> State {
+        var next = state
+        next.snapshot = snapshot
+        next.deviceID = deviceID
+        let phaseID = snapshot.map(Self.phaseID)
+        if phaseID != state.phaseID {
+            next.phaseID = phaseID
+            next.due = false
+            next.doneForPhase = nil
+        }
+        return next
+    }
+
+    /// The usage monitor fired: the reminder is due.
+    public static func reminderDue(_ state: State) -> State {
+        var next = state
+        next.due = true
+        return next
+    }
+
+    /// "Not now": the shield comes down. Returns the state and how much more phone use brings the reminder
+    /// back, or nil when the reminder is once per focus.
+    public static func notNow(_ state: State) -> (state: State, nextAfter: TimeInterval?) {
+        var next = state
+        next.due = false
+        guard let snapshot = state.snapshot else { return (next, nil) }
+        if let interval = snapshot.reminderFrequency.interval {
+            return (next, interval)
+        }
+        next.doneForPhase = phaseID(snapshot)
+        return (next, nil)
     }
 
     // MARK: - Panel copy

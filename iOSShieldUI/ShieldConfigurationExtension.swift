@@ -3,10 +3,10 @@ import ManagedSettingsUI
 import PinfocusCore
 import UIKit
 
-/// The panel iOS shows over a shielded app (#117): the phase and time left, the Mac it runs on, and "Not
-/// now". Every app is shielded by category, so the category variants are the ones iOS calls; the others
-/// answer the same way in case a build ever shields by token. A shield found out of date (the phase ended
-/// without a push) is lifted here, and the panel says the focus is over.
+/// The panel iOS shows over the open app once a reminder is due (#117): the phase and time left, the Mac
+/// it runs on, and "Not now". Every app is shielded by category, so the category variants are the ones
+/// iOS calls; the others answer the same way in case a build ever shields by token. A shield found out of
+/// date (the phase ended without a push) is lifted here, and the panel says the focus is over.
 final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         Self.current()

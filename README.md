@@ -39,11 +39,13 @@ Sync on keeps a `Device` record, which is what the device list in Settings shows
 subscription delivers a silent push on every change, so nothing polls.
 
 - **iPhone and iPad** run the `PinfocusiOS` target: a view-only screen, and the focus reminder. While the
-  Mac's focus phase runs, the app shields every app on the phone through Screen Time, so opening one shows
-  a full-screen panel with the time left and a "Not now" button. "Not now" lifts it for the rest of the
-  focus, or until 5 or 10 more minutes of phone use, as chosen on the Mac. Breaks, pauses and stops lift it.
-  No notifications and no Live Activity. The app asks for Screen Time access on first launch and needs the
-  Family Controls entitlement, which Apple grants per app (#116). iOS 16.1 or later.
+  Mac's focus phase runs, a Screen Time usage monitor counts phone use; after a minute the app shields
+  every app, which makes iOS cover the one in use with a full-screen panel: the time left and a "Not now"
+  button. "Not now" lifts the shield (the Home Screen is only dimmed while the panel is due) for the rest
+  of the focus, or until 5 or 10 more minutes of phone use, as chosen on the Mac. Breaks, pauses, stops
+  and the end of the phase lift it too. No notifications and no Live Activity. The app asks for Screen
+  Time access on first launch and needs the Family Controls entitlement, which Apple grants per app
+  (#116). iOS 16.1 or later.
 - **Other Macs** with “Follow timers started on other Macs” on show the same countdown in their pins
   and chip; any control there takes the timer over.
 
@@ -120,7 +122,7 @@ Sync tests drive `SyncEngine` with an in-memory store, so no iCloud account is i
 | `Pinfocus/Settings/SyncSettingsView.swift` | Settings › Sync: the iCloud toggle, reminder frequency and device list |
 | `PinfocusCore` | Swift package shared with iOS: the timer's value types, `PinTimeFormatter`, `TimerSnapshot`, `SyncDevice`, `SyncEngine`, `CloudKitSyncTransport`, and the focus shield (`FocusShield` policy and copy, `ShieldStateStore`, `ShieldSystem` for the Screen Time calls) |
 | `iOS` | Pinfocus for iPhone and iPad: the screen, Screen Time access and the shield controller |
-| `iOSShieldUI`, `iOSShieldAction`, `iOSActivityMonitor` | The three Screen Time extensions: the panel over a shielded app, its "Not now" button, and the monitor that lifts the shield at the end of the phase and brings it back after the reminder interval of use |
+| `iOSShieldUI`, `iOSShieldAction`, `iOSActivityMonitor` | The three Screen Time extensions: the panel over the app in use, its "Not now" button, and the monitor that raises the shield after the minute (or interval) of use and lifts it at the end of the phase |
 | `iOSSupport` | The iOS targets' Info.plist additions and entitlements |
 | `Pinfocus/Resources` | Asset catalog and the bundled sounds (`Sounds/`, with `LICENSES.md`) |
 | `Tools` | `generate_sounds.py` (bundled sounds), `generate_app_icon.swift`, `measure_performance.sh` and `measure_timer_accuracy.py` (the numbers below), `appstore_screenshots.sh` (App Store screenshots from the real views) |

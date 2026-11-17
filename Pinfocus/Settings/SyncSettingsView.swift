@@ -41,7 +41,7 @@ struct SyncSettingsForm: View {
                 } label: {
                     Text("Remind me on iPhone and iPad")
                     Text(
-                        "During focus, opening an app on the phone shows a full-screen reminder. "
+                        "During focus, a minute on the phone brings up a full-screen reminder over the app in use. "
                             + "Not now dismisses it for the rest of the focus, or until 5 or 10 more minutes of use."
                     )
                 }

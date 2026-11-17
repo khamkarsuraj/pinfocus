@@ -89,8 +89,8 @@ struct TimerScreen: View {
         case .everyFiveMinutes: "Not now dismisses it for 5 minutes of use."
         case .everyTenMinutes: "Not now dismisses it for 10 minutes of use."
         }
-        return "During focus, opening an app shows a full-screen reminder. \(cadence) "
-            + "Change this in Pinfocus on your Mac, in Settings › Sync."
+        return "During focus, after a minute on the phone a full-screen reminder pops over the app you're in. "
+            + "\(cadence) Change this in Pinfocus on your Mac, in Settings › Sync."
     }
 
     /// The Mac's ring colour: the accent for focus, softened for breaks, grey while paused.
@@ -128,7 +128,8 @@ struct EmptyScreen: View {
             }
             Text(
                 "On your Mac, open Pinfocus › Settings › Sync, turn Sync on and switch this \(deviceWord) on. "
-                    + "While the Mac's focus runs, opening an app here shows a full-screen reminder to get back to it."
+                    + "While the Mac's focus runs, a minute on this \(deviceWord) brings up a full-screen reminder "
+                    + "to get back to it."
             )
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
