@@ -1,3 +1,4 @@
+import FamilyControls
 import PinfocusCore
 import SwiftUI
 
@@ -6,6 +7,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var controller: PhoneSyncController
     @EnvironmentObject private var sync: SyncEngine
+    @EnvironmentObject private var access: ScreenTimeAccess
 
     var body: some View {
         NavigationStack {
@@ -13,8 +15,8 @@ struct ContentView: View {
                 if let snapshot = controller.shown, snapshot.isActive {
                     VStack(spacing: 0) {
                         TimerScreen(snapshot: snapshot)
-                        if controller.liveActivitiesOff {
-                            SettingsHint(text: "Live Activities are off for Pinfocus, so there is no Lock Screen banner.")
+                        if !access.isApproved, !PhoneSyncController.isDemo {
+                            ScreenTimeHint(status: access.status)
                                 .padding(.bottom, 16)
                         }
                     }
@@ -23,7 +25,7 @@ struct ContentView: View {
                         accountStatus: sync.accountStatus,
                         pushStatus: controller.pushStatus,
                         error: sync.lastError,
-                        notificationsDenied: controller.notificationsDenied
+                        screenTime: access.status
                     )
                 }
             }
@@ -70,10 +72,7 @@ struct TimerScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(
-                    "Reminders: \(snapshot.reminderFrequency.displayName.lowercased()). "
-                        + "Change this in Pinfocus on your Mac, in Settings › Sync."
-                )
+                Text(reminderLine)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -81,6 +80,17 @@ struct TimerScreen: View {
                     .padding(.bottom, 24)
             }
         }
+    }
+
+    /// What the phone does during focus, and where to change it.
+    private var reminderLine: String {
+        let cadence: String = switch snapshot.reminderFrequency {
+        case .once: "Not now dismisses it for the rest of the focus."
+        case .everyFiveMinutes: "Not now dismisses it for 5 minutes of use."
+        case .everyTenMinutes: "Not now dismisses it for 10 minutes of use."
+        }
+        return "During focus, opening an app shows a full-screen reminder. \(cadence) "
+            + "Change this in Pinfocus on your Mac, in Settings › Sync."
     }
 
     /// The Mac's ring colour: the accent for focus, softened for breaks, grey while paused.
@@ -100,7 +110,7 @@ struct EmptyScreen: View {
     let accountStatus: SyncAccountStatus?
     let pushStatus: String?
     let error: String?
-    let notificationsDenied: Bool
+    let screenTime: AuthorizationStatus
 
     var body: some View {
         VStack(spacing: 16) {
@@ -118,7 +128,7 @@ struct EmptyScreen: View {
             }
             Text(
                 "On your Mac, open Pinfocus › Settings › Sync, turn Sync on and switch this \(deviceWord) on. "
-                    + "The countdown then shows here and on the Lock Screen."
+                    + "While the Mac's focus runs, opening an app here shows a full-screen reminder to get back to it."
             )
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -140,8 +150,8 @@ struct EmptyScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
             }
-            if notificationsDenied {
-                SettingsHint(text: "Reminders are off for Pinfocus.")
+            if screenTime != .approved, !PhoneSyncController.isRunningOnMac, !PhoneSyncController.isDemo {
+                ScreenTimeHint(status: screenTime)
             }
             Spacer()
         }
@@ -152,9 +162,10 @@ struct EmptyScreen: View {
     }
 }
 
-/// A short line and a way into the app's page in Settings, for a permission that is off.
-struct SettingsHint: View {
-    let text: String
+/// Why the reminder cannot show yet, and the way to fix it. Denied access is granted back in Settings ›
+/// Screen Time, not through the app's own page, so the button opens Settings and the text says where to go.
+struct ScreenTimeHint: View {
+    let status: AuthorizationStatus
 
     var body: some View {
         VStack(spacing: 6) {
@@ -162,13 +173,24 @@ struct SettingsHint: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Open Settings…") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
+            if status == .denied {
+                Button("Open Settings…") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
                 }
+                .font(.footnote)
             }
-            .font(.footnote)
         }
         .padding(.horizontal, 32)
+    }
+
+    private var text: String {
+        switch status {
+        case .denied:
+            "Pinfocus has no Screen Time access, so the reminder cannot show. Allow it under Settings › Screen Time."
+        default:
+            "Pinfocus needs Screen Time access to show the reminder over other apps. It asks the first time it opens."
+        }
     }
 }

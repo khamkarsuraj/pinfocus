@@ -2,7 +2,7 @@ import AppKit
 import PinfocusCore
 import SwiftUI
 
-/// Settings › Sync (#105): the iCloud toggle, the reminder frequency for iPhone and iPad, and the device
+/// Settings › Sync (#105): the iCloud toggle, the focus reminder for iPhone and iPad (#117), and the device
 /// list in three groups, each device with a toggle. The list and the toggles are cached locally, so the
 /// pane is filled on launch before iCloud answers. Off by default; nothing here runs until it is on.
 struct SyncSettingsView: View {
@@ -40,7 +40,10 @@ struct SyncSettingsForm: View {
                     }
                 } label: {
                     Text("Remind me on iPhone and iPad")
-                    Text("A Lock Screen reminder while a phase runs. The countdown is always there.")
+                    Text(
+                        "During focus, opening an app on the phone shows a full-screen reminder. "
+                            + "Not now dismisses it for the rest of the focus, or until 5 or 10 more minutes of use."
+                    )
                 }
                 .disabled(!settings.syncEnabled)
             }

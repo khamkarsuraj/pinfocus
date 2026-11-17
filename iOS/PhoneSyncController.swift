@@ -5,10 +5,11 @@ import PinfocusCore
 import UIKit
 
 /// Drives the phone's side of Sync (#107): keeps this device registered so the Mac can list it, and turns
-/// each snapshot aimed at it into a Live Activity and a set of reminders. Everything is read-only.
+/// each snapshot aimed at it into the focus shield (#117). Everything is read-only.
 @MainActor
 final class PhoneSyncController: ObservableObject {
     let sync: SyncEngine
+    let access: ScreenTimeAccess
     /// What the screen shows: the Mac's timer when there is one for this device.
     @Published private(set) var shown: TimerSnapshot?
     /// "Registered", or why iCloud's silent push cannot reach this device. Nil until the system answers.
@@ -16,27 +17,26 @@ final class PhoneSyncController: ObservableObject {
     /// While the app is on screen the store is re-read this often, so a missed push costs seconds, not a relaunch.
     static let foregroundPollInterval: TimeInterval = 10
 
-    private let activity: LiveActivityController
-    private let reminders: ReminderScheduler
+    private let shield: FocusShieldController
     private var cancellables = Set<AnyCancellable>()
     private var applying: Task<Void, Never>?
     private let logger = Logger(subsystem: "app.pinfocus.ios", category: "Sync")
 
-    /// `-demoActivity` on the command line: a sample focus as a Live Activity and no iCloud, for checking the
-    /// banner and the Dynamic Island in the simulator, whose unsigned build has no iCloud entitlement.
-    nonisolated static let isDemo = ProcessInfo.processInfo.arguments.contains("-demoActivity")
+    /// `-demoTimer` on the command line: a sample focus on the screen and no iCloud, for checking the screen
+    /// in the simulator, whose unsigned build has no iCloud entitlement.
+    nonisolated static let isDemo = ProcessInfo.processInfo.arguments.contains("-demoTimer")
 
     init(
         cache: any SyncCache = UserDefaultsSyncCache(),
         transport: @escaping @Sendable () -> any SyncTransport = {
             PhoneSyncController.isDemo ? UnavailableSyncTransport() : CloudKitSyncTransport()
         },
-        activity: LiveActivityController = LiveActivityController(),
-        reminders: ReminderScheduler = ReminderScheduler()
+        shield: FocusShieldController = FocusShieldController(),
+        access: ScreenTimeAccess = ScreenTimeAccess()
     ) {
         sync = SyncEngine(transport: transport, cache: cache, device: Self.thisDevice(id: cache.deviceID))
-        self.activity = activity
-        self.reminders = reminders
+        self.shield = shield
+        self.access = access
     }
 
     /// This iPhone or iPad as the Mac will list it. iOS hands an app the name the user gave the device
@@ -69,10 +69,10 @@ final class PhoneSyncController: ObservableObject {
 
     // MARK: - Lifecycle
 
-    func showDemoActivityIfAsked() {
+    func showDemoTimerIfAsked() {
         guard Self.isDemo else { return }
         let now = Date()
-        let demo = TimerSnapshot(
+        shown = TimerSnapshot(
             phase: .focus,
             state: .running,
             round: 2,
@@ -84,11 +84,9 @@ final class PhoneSyncController: ObservableObject {
             controllerName: "Studio Mac",
             updatedAt: now,
             targetDeviceIDs: [sync.thisDevice.id],
-            reminderFrequency: .once,
+            reminderFrequency: .everyFiveMinutes,
             accentHex: "#007AFF"
         )
-        shown = demo
-        Task { await activity.show(demo) }
     }
 
     /// True when this iOS app runs on a Mac as "Designed for iPad". It would register as an iPad named after a
@@ -101,8 +99,14 @@ final class PhoneSyncController: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.apply() }
             .store(in: &cancellables)
+        access.$status
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.apply() }
+            .store(in: &cancellables)
         if Self.isDemo {
-            showDemoActivityIfAsked()
+            showDemoTimerIfAsked()
             return
         }
         guard !Self.isRunningOnMac else { return }
@@ -110,12 +114,12 @@ final class PhoneSyncController: ObservableObject {
         apply()
     }
 
-    /// In front again: the one time a Live Activity can be started, so a phase that began while the phone
-    /// was locked gets its banner now.
+    /// In front again: ask for Screen Time access if never asked, and catch up with the store.
     func becameActive() {
         sync.pollInterval = Self.foregroundPollInterval
         sync.refresh()
-        reminders.refreshAuthorization()
+        guard !Self.isRunningOnMac, !Self.isDemo else { return }
+        access.requestIfNeeded()
         apply()
     }
 
@@ -124,7 +128,7 @@ final class PhoneSyncController: ObservableObject {
         sync.pollInterval = nil
     }
 
-    /// Reads the store and updates the activity and reminders. True when something changed.
+    /// Reads the store and updates the shield. True when something changed.
     func didReceiveRemoteNotification() async -> Bool {
         let before = sync.snapshot
         sync.refresh()
@@ -143,10 +147,6 @@ final class PhoneSyncController: ObservableObject {
         logger.error("Push registration failed: \(error, privacy: .public)")
     }
 
-    var notificationsDenied: Bool { reminders.denied }
-    /// The user turned Live Activities off for the app in Settings, so there is no banner and no Dynamic Island.
-    var liveActivitiesOff: Bool { !activity.isAllowed }
-
     // MARK: - Applying a snapshot
 
     /// Runs after any apply still in flight, so a quick pair of changes lands in order.
@@ -154,31 +154,16 @@ final class PhoneSyncController: ObservableObject {
         let previous = applying
         applying = Task { [weak self] in
             _ = await previous?.value
-            await self?.applyNow()
+            self?.applyNow()
         }
     }
 
-    /// The Live Activity stays up for as long as the Mac offers this device a timer, idle included: iOS lets
-    /// an app start an activity only while it is in front, but update one from the background, so a standby
-    /// banner is what lets a phase that starts while the phone is locked appear on its own. iOS ends every
-    /// activity after 8 hours; the next time the app is opened it starts a fresh one.
-    private func applyNow() async {
+    private func applyNow() {
         let offered = sync.followedSnapshot
         let summary = offered.map { "\($0.phase.rawValue) \($0.state.rawValue)" } ?? "none"
-        logger.info("apply: \(summary, privacy: .public) live=\(self.activity.isLive)")
+        logger.info("apply: \(summary, privacy: .public) screenTime=\(String(describing: self.access.status), privacy: .public)")
         shown = offered
-        guard let offered else {
-            activity.end()
-            reminders.cancel()
-            return
-        }
-        // An activity this launch has not shown yet may have had its banner swiped away, which leaves it in
-        // the Dynamic Island only. Starting over brings the banner back; that is why opening the app is the fix.
-        if !activity.isLive {
-            await activity.endNow()
-        }
-        await activity.show(offered)
-        // The banner is the reminder; notifications are only the nudges the user asked for.
-        reminders.schedule(for: offered, includeStart: false)
+        guard !Self.isRunningOnMac, !Self.isDemo else { return }
+        shield.apply(offered, deviceID: sync.thisDevice.id, allowed: access.isApproved)
     }
 }

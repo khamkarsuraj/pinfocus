@@ -3,7 +3,9 @@ included:
   - PinfocusTests
   - PinfocusCore
   - iOS
-  - iOSWidgets
+  - iOSShieldUI
+  - iOSShieldAction
+  - iOSActivityMonitor
 
 excluded:
   - .build

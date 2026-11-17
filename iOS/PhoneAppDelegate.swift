@@ -2,7 +2,7 @@ import PinfocusCore
 import UIKit
 
 /// Owns the sync controller and receives iCloud's silent push (#103). The push wakes the app in the
-/// background for a few seconds: long enough to read the store and update the Live Activity.
+/// background for a few seconds: long enough to read the store and apply or lift the shield.
 @MainActor
 final class PhoneAppDelegate: NSObject, UIApplicationDelegate {
     let controller = PhoneSyncController()

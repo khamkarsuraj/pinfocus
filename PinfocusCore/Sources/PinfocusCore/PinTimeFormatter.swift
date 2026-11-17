@@ -1,6 +1,6 @@
 import Foundation
 
-/// Formats a remaining time for the pin, the chip, the phone and the Live Activity: `mm:ss` on screen,
+/// Formats a remaining time for the pin, the chip, the phone and its shield panel: `mm:ss` on screen,
 /// words for VoiceOver.
 public enum PinTimeFormatter {
     /// Whole seconds left, rounded up so the display shows `25:00` for the first second, not `24:59`.

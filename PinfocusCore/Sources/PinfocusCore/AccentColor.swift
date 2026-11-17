@@ -2,6 +2,9 @@ import Foundation
 #if canImport(SwiftUI)
 import SwiftUI
 #endif
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The timer's colour on a synced device: the Mac's ring and control colour, carried as `#RRGGBB`.
 public enum AccentColor {
@@ -45,6 +48,14 @@ public enum AccentColor {
             }
             return color(hex)
         }
+    }
+    #endif
+
+    #if canImport(UIKit)
+    /// The same colour for UIKit, which the shield panel is built from.
+    public static func uiColor(_ hex: String?) -> UIColor {
+        let rgb = components(hex ?? defaultHex) ?? components(defaultHex)!
+        return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
     }
     #endif
 }

@@ -69,69 +69,70 @@ struct AccentColorTests {
     }
 }
 
-struct ReminderScheduleTests {
+struct FocusShieldTests {
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
+    private let phone = "phone"
 
-    @Test func onceIsTheStartFallbackAndOneNudgeFiveMinutesIn() {
-        let snapshot = TimerSnapshot.running(by: "mac", name: "Studio Mac", at: now, duration: 25 * 60)
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
-        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [0, 300])
-        #expect(reminders[0].title == "Focus started · 25:00")
-        #expect(reminders[0].body == "On Studio Mac. Open Pinfocus once and the countdown stays on your Lock Screen.")
-        #expect(reminders[1].title == "Time to refocus · 20:00 left")
-        #expect(reminders[1].body == "Counting down on Studio Mac. Back to it whenever you're ready.")
+    private func state(_ snapshot: TimerSnapshot?, snooze: FocusShield.Snooze? = nil) -> FocusShield.State {
+        FocusShield.State(snapshot: snapshot, deviceID: phone, snooze: snooze)
     }
 
-    @Test func theStartFallbackIsSkippedWhenTheBannerIsUp() {
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60)
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false)
-        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [300])
+    @Test func aRunningFocusAimedHereShields() {
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, targets: [phone])
+        #expect(FocusShield.shouldShield(state(snapshot), now: now))
+        #expect(FocusShield.shouldShield(state(snapshot), now: now.addingTimeInterval(24 * 60)))
     }
 
-    @Test func everyFiveMinutesRepeatsUntilJustBeforeTheEnd() {
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60, reminder: .everyFiveMinutes)
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false)
-        #expect(reminders.map { $0.date.timeIntervalSince(now) } == [300, 600, 900, 1200])
-        #expect(reminders.last?.title == "Time to refocus · 05:00 left")
+    @Test func nothingForBreaksPausesIdleOtherDevicesOrAnEndedPhase() {
+        let other = TimerSnapshot.running(by: "mac", at: now, targets: ["tablet"])
+        #expect(!FocusShield.shouldShield(state(other), now: now))
+        let shortBreak = TimerSnapshot.running(by: "mac", at: now, targets: [phone], phase: .shortBreak)
+        #expect(!FocusShield.shouldShield(state(shortBreak), now: now))
+        var paused = TimerSnapshot.running(by: "mac", at: now, targets: [phone])
+        paused.state = .paused
+        #expect(!FocusShield.shouldShield(state(paused), now: now))
+        paused.state = .idle
+        #expect(!FocusShield.shouldShield(state(paused), now: now))
+        let over = TimerSnapshot.running(by: "mac", at: now, targets: [phone])
+        #expect(!FocusShield.shouldShield(state(over), now: now.addingTimeInterval(25 * 60)))
+        #expect(!FocusShield.shouldShield(state(nil), now: now))
     }
 
-    @Test func everyTenMinutesFromTheMiddleOfAPhase() {
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 25 * 60, reminder: .everyTenMinutes)
-        let later = now.addingTimeInterval(7 * 60)
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: later)
-        #expect(reminders.map { $0.date.timeIntervalSince(later) } == [0, 600])
-        #expect(reminders[1].title == "Time to refocus · 08:00 left")
+    @Test func notNowOnceLastsForThePhaseAndNoLonger() {
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, targets: [phone])
+        let snooze = FocusShield.snooze(snapshot, from: now.addingTimeInterval(60))
+        #expect(snooze.until == nil)
+        #expect(!FocusShield.shouldShield(state(snapshot, snooze: snooze), now: now.addingTimeInterval(20 * 60)))
+        // A resumed or new focus phase has a new end date, so the reminder starts over.
+        let next = TimerSnapshot.running(by: "mac", at: now.addingTimeInterval(30 * 60), targets: [phone])
+        #expect(FocusShield.shouldShield(state(next, snooze: snooze), now: now.addingTimeInterval(31 * 60)))
     }
 
-    @Test func aShortPhaseGetsNoNudge() {
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 4 * 60)
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now, includeStart: false).isEmpty)
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now).count == 1)
+    @Test func notNowEveryFiveMinutesComesBackAfterTheInterval() {
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, targets: [phone], reminder: .everyFiveMinutes)
+        let tapped = now.addingTimeInterval(60)
+        let snooze = FocusShield.snooze(snapshot, from: tapped)
+        #expect(snooze.until == tapped.addingTimeInterval(5 * 60))
+        #expect(!FocusShield.shouldShield(state(snapshot, snooze: snooze), now: tapped.addingTimeInterval(4 * 60)))
+        #expect(FocusShield.shouldShield(state(snapshot, snooze: snooze), now: tapped.addingTimeInterval(5 * 60)))
     }
 
-    @Test func nothingWhilePausedIdleOrOver() {
-        var snapshot = TimerSnapshot.running(by: "mac", at: now)
-        snapshot.state = .paused
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now).isEmpty)
-        snapshot.state = .idle
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now).isEmpty)
-        snapshot = .running(by: "mac", at: now)
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now.addingTimeInterval(30 * 60)).isEmpty)
+    @Test func panelCopy() {
+        let snapshot = TimerSnapshot.running(by: "mac", name: "Studio Mac", at: now, targets: [phone])
+        #expect(FocusShield.title(for: snapshot, at: now.addingTimeInterval(1)) == "Focus · 24:59 left")
+        #expect(FocusShield.subtitle(for: snapshot) == "Counting down on Studio Mac. Back to it whenever you're ready.")
+        #expect(FocusShield.notNow == "Not now")
     }
 
-    @Test func breaksHaveTheirOwnCopy() {
-        let snapshot = TimerSnapshot.running(
-            by: "mac", name: "Mac", at: now, duration: 10 * 60, reminder: .everyFiveMinutes, phase: .shortBreak
-        )
-        let reminders = ReminderSchedule.reminders(for: snapshot, now: now)
-        #expect(reminders[0].title == "Short break started · 10:00")
-        #expect(reminders[1].title == "Short break · 05:00 left")
-        #expect(reminders[1].body == "Enjoy the break. Mac will let you know when focus starts again.")
-    }
-
-    @Test func theListStaysUnderTheSystemLimit() {
-        let snapshot = TimerSnapshot.running(by: "mac", at: now, duration: 10 * 60 * 60, reminder: .everyFiveMinutes)
-        #expect(ReminderSchedule.reminders(for: snapshot, now: now).count == ReminderSchedule.limit)
+    @Test func stateRoundTripsThroughDefaults() throws {
+        let defaults = try #require(UserDefaults(suiteName: "FocusShieldTests"))
+        defaults.removePersistentDomain(forName: "FocusShieldTests")
+        let snapshot = TimerSnapshot.running(by: "mac", at: now, targets: [phone], reminder: .everyTenMinutes)
+        let saved = state(snapshot, snooze: FocusShield.snooze(snapshot, from: now))
+        ShieldStateStore.save(saved, to: defaults)
+        #expect(ShieldStateStore.load(from: defaults) == saved)
+        ShieldStateStore.save(nil, to: defaults)
+        #expect(ShieldStateStore.load(from: defaults) == nil)
     }
 }
 
@@ -140,7 +141,7 @@ struct ReminderFrequencyTests {
         #expect(ReminderFrequency.once.interval == nil)
         #expect(ReminderFrequency.everyFiveMinutes.interval == 300)
         #expect(ReminderFrequency.everyTenMinutes.interval == 600)
-        #expect(ReminderFrequency.allCases.map(\.displayName) == ["Once, after 5 minutes", "Every 5 minutes", "Every 10 minutes"])
+        #expect(ReminderFrequency.allCases.map(\.displayName) == ["Once per focus", "Again after 5 minutes", "Again after 10 minutes"])
     }
 }
 

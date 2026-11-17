@@ -5,7 +5,7 @@ name: Release
 #   direct      archives `PinfocusDirect` with Developer ID, notarizes and staples it, wraps it in a DMG,
 #               signs the DMG for Sparkle and publishes a GitHub Release with the DMG and the appcast;
 #               the Pages workflow then serves that appcast at the feed URL
-#   ios         archives `PinfocusiOS` (iPhone and iPad, with the Live Activity extension) and uploads it
+#   ios         archives `PinfocusiOS` (iPhone and iPad, with the Screen Time extensions) and uploads it
 #               to App Store Connect (TestFlight)
 # Every build carries the iCloud container `iCloud.app.pinfocus` and push (Sync, #110). The App Store
 # builds get their profiles through -allowProvisioningUpdates, which also registers the capabilities on the
