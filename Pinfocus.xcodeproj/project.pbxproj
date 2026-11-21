@@ -8,8 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		B1000020 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000011 /* PinfocusCore */; };
-		B1000021 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000012 /* PinfocusCore */; };
-		B1000022 /* PinfocusWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1000004 /* PinfocusWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C1000020 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = C1000011 /* PinfocusCore */; };
+		C1000022 /* PinfocusShieldUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1000002 /* PinfocusShieldUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C2000020 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = C2000011 /* PinfocusCore */; };
+		C2000022 /* PinfocusShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C2000002 /* PinfocusShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C3000020 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = C3000011 /* PinfocusCore */; };
+		C3000022 /* PinfocusActivityMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C3000002 /* PinfocusActivityMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B1000023 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = B1000007 /* AppIcon.icon */; };
 		A10000C2 /* PinfocusCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000C1 /* PinfocusCore */; };
 /* End PBXBuildFile section */
@@ -22,12 +26,26 @@
 			remoteGlobalIDString = A1000001;
 			remoteInfo = Pinfocus;
 		};
-		B1000030 /* PBXContainerItemProxy */ = {
+		C1000030 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A1000000 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = B1000002;
-			remoteInfo = PinfocusWidgets;
+			remoteGlobalIDString = C1000001;
+			remoteInfo = PinfocusShieldUI;
+		};
+		C2000030 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C2000001;
+			remoteInfo = PinfocusShieldAction;
+		};
+		C3000030 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C3000001;
+			remoteInfo = PinfocusActivityMonitor;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -35,7 +53,9 @@
 		A1000002 /* Pinfocus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinfocus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000004 /* PinfocusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinfocusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000003 /* Pinfocus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinfocus.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B1000004 /* PinfocusWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PinfocusWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1000002 /* PinfocusShieldUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PinfocusShieldUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C2000002 /* PinfocusShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PinfocusShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3000002 /* PinfocusActivityMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PinfocusActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000007 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Pinfocus/Resources/AppIcon.icon; sourceTree = "<group>"; };
 		B1000008 /* iOSSupport */ = {isa = PBXFileReference; lastKnownFileType = folder; path = iOSSupport; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -56,9 +76,19 @@
 			path = iOS;
 			sourceTree = "<group>";
 		};
-		B1000006 /* iOSWidgets */ = {
+		C1000005 /* iOSShieldUI */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = iOSWidgets;
+			path = iOSShieldUI;
+			sourceTree = "<group>";
+		};
+		C2000005 /* iOSShieldAction */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iOSShieldAction;
+			sourceTree = "<group>";
+		};
+		C3000005 /* iOSActivityMonitor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iOSActivityMonitor;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -87,11 +117,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B1000041 /* Frameworks */ = {
+		C1000040 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B1000021 /* PinfocusCore in Frameworks */,
+				C1000020 /* PinfocusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C2000040 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C2000020 /* PinfocusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C3000040 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3000020 /* PinfocusCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,7 +150,9 @@
 				A1000005 /* Pinfocus */,
 				A1000006 /* PinfocusTests */,
 				B1000005 /* iOS */,
-				B1000006 /* iOSWidgets */,
+				C1000005 /* iOSShieldUI */,
+				C2000005 /* iOSShieldAction */,
+				C3000005 /* iOSActivityMonitor */,
 				B1000008 /* iOSSupport */,
 				A1000008 /* Products */,
 			);
@@ -116,7 +164,9 @@
 				A1000002 /* Pinfocus.app */,
 				A1000004 /* PinfocusTests.xctest */,
 				B1000003 /* Pinfocus.app */,
-				B1000004 /* PinfocusWidgets.appex */,
+				C1000002 /* PinfocusShieldUI.appex */,
+				C2000002 /* PinfocusShieldAction.appex */,
+				C3000002 /* PinfocusActivityMonitor.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -183,7 +233,9 @@
 			buildRules = (
 			);
 			dependencies = (
-				B1000031 /* PBXTargetDependency */,
+				C1000031 /* PBXTargetDependency */,
+				C2000031 /* PBXTargetDependency */,
+				C3000031 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B1000005 /* iOS */,
@@ -196,27 +248,73 @@
 			productReference = B1000003 /* Pinfocus.app */;
 			productType = "com.apple.product-type.application";
 		};
-		B1000002 /* PinfocusWidgets */ = {
+		C1000001 /* PinfocusShieldUI */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B1000051 /* Build configuration list for PBXNativeTarget "PinfocusWidgets" */;
+			buildConfigurationList = C1000050 /* Build configuration list for PBXNativeTarget "PinfocusShieldUI" */;
 			buildPhases = (
-				B1000061 /* Sources */,
-				B1000041 /* Frameworks */,
-				B1000071 /* Resources */,
+				C1000060 /* Sources */,
+				C1000040 /* Frameworks */,
+				C1000070 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				B1000006 /* iOSWidgets */,
+				C1000005 /* iOSShieldUI */,
 			);
-			name = PinfocusWidgets;
+			name = PinfocusShieldUI;
 			packageProductDependencies = (
-				B1000012 /* PinfocusCore */,
+				C1000011 /* PinfocusCore */,
 			);
-			productName = PinfocusWidgets;
-			productReference = B1000004 /* PinfocusWidgets.appex */;
+			productName = PinfocusShieldUI;
+			productReference = C1000002 /* PinfocusShieldUI.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C2000001 /* PinfocusShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C2000050 /* Build configuration list for PBXNativeTarget "PinfocusShieldAction" */;
+			buildPhases = (
+				C2000060 /* Sources */,
+				C2000040 /* Frameworks */,
+				C2000070 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C2000005 /* iOSShieldAction */,
+			);
+			name = PinfocusShieldAction;
+			packageProductDependencies = (
+				C2000011 /* PinfocusCore */,
+			);
+			productName = PinfocusShieldAction;
+			productReference = C2000002 /* PinfocusShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C3000001 /* PinfocusActivityMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C3000050 /* Build configuration list for PBXNativeTarget "PinfocusActivityMonitor" */;
+			buildPhases = (
+				C3000060 /* Sources */,
+				C3000040 /* Frameworks */,
+				C3000070 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C3000005 /* iOSActivityMonitor */,
+			);
+			name = PinfocusActivityMonitor;
+			packageProductDependencies = (
+				C3000011 /* PinfocusCore */,
+			);
+			productName = PinfocusActivityMonitor;
+			productReference = C3000002 /* PinfocusActivityMonitor.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -239,7 +337,13 @@
 					B1000001 = {
 						CreatedOnToolsVersion = 26.0;
 					};
-					B1000002 = {
+					C1000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					C2000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					C3000001 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -264,7 +368,9 @@
 				A1000001 /* Pinfocus */,
 				A1000003 /* PinfocusTests */,
 				B1000001 /* PinfocusiOS */,
-				B1000002 /* PinfocusWidgets */,
+				C1000001 /* PinfocusShieldUI */,
+				C2000001 /* PinfocusShieldAction */,
+				C3000001 /* PinfocusActivityMonitor */,
 			);
 		};
 /* End PBXProject section */
@@ -292,7 +398,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B1000071 /* Resources */ = {
+		C1000070 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C2000070 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C3000070 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -308,7 +428,9 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				B1000022 /* PinfocusWidgets.appex in Embed Foundation Extensions */,
+				C1000022 /* PinfocusShieldUI.appex in Embed Foundation Extensions */,
+				C2000022 /* PinfocusShieldAction.appex in Embed Foundation Extensions */,
+				C3000022 /* PinfocusActivityMonitor.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -359,7 +481,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B1000061 /* Sources */ = {
+		C1000060 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C2000060 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C3000060 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -374,10 +510,20 @@
 			target = A1000001 /* Pinfocus */;
 			targetProxy = A1000020 /* PBXContainerItemProxy */;
 		};
-		B1000031 /* PBXTargetDependency */ = {
+		C1000031 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = B1000002 /* PinfocusWidgets */;
-			targetProxy = B1000030 /* PBXContainerItemProxy */;
+			target = C1000001 /* PinfocusShieldUI */;
+			targetProxy = C1000030 /* PBXContainerItemProxy */;
+		};
+		C2000031 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C2000001 /* PinfocusShieldAction */;
+			targetProxy = C2000030 /* PBXContainerItemProxy */;
+		};
+		C3000031 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C3000001 /* PinfocusActivityMonitor */;
+			targetProxy = C3000030 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -687,15 +833,16 @@
 			};
 			name = Release;
 		};
-		B1000092 /* Debug */ = {
+		C1000090 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "iOSSupport/PinfocusWidgets-Info.plist";
+				INFOPLIST_FILE = "iOSSupport/PinfocusShieldUI-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -705,28 +852,28 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.shieldui;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		B1000093 /* Release */ = {
+		C1000091 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7R72AD6YTD;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "iOSSupport/PinfocusWidgets-Info.plist";
+				INFOPLIST_FILE = "iOSSupport/PinfocusShieldUI-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -736,13 +883,136 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.shieldui;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C2000090 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusShieldAction-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.shieldaction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C2000091 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusShieldAction-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.shieldaction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C3000090 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusActivityMonitor-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.activitymonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C3000091 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iOSSupport/PinfocusExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7R72AD6YTD;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iOSSupport/PinfocusActivityMonitor-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Pinfocus;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Suraj Khamkar. MIT License.";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinfocus.ios.activitymonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -788,11 +1058,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B1000051 /* Build configuration list for PBXNativeTarget "PinfocusWidgets" */ = {
+		C1000050 /* Build configuration list for PBXNativeTarget "PinfocusShieldUI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				B1000092 /* Debug */,
-				B1000093 /* Release */,
+				C1000090 /* Debug */,
+				C1000091 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C2000050 /* Build configuration list for PBXNativeTarget "PinfocusShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C2000090 /* Debug */,
+				C2000091 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C3000050 /* Build configuration list for PBXNativeTarget "PinfocusActivityMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C3000090 /* Debug */,
+				C3000091 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -815,7 +1103,15 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = PinfocusCore;
 		};
-		B1000012 /* PinfocusCore */ = {
+		C1000011 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
+		C2000011 /* PinfocusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PinfocusCore;
+		};
+		C3000011 /* PinfocusCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PinfocusCore;
 		};

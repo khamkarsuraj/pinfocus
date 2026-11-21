@@ -2,7 +2,7 @@ import Foundation
 
 /// The whole timer as one value, written to iCloud by the Mac that controls it and read by every other
 /// device (#104). Remaining time is a function of `endDate`, as in `TimerEngine`, so a follower keeps
-/// counting if the controller goes offline, and the phone's Live Activity ticks without any push.
+/// counting if the controller goes offline, and the phone's shield lifts on time without any push.
 public struct TimerSnapshot: Codable, Equatable, Sendable {
     public var phase: TimerPhase
     public var state: TimerState

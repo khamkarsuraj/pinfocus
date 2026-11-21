@@ -3,9 +3,7 @@
 <plist version="1.0">
 <dict>
 	<!-- Merged into the generated Info.plist of the iPhone and iPad app (#107). -->
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<!-- iCloud's silent push wakes the app to update the Live Activity and the reminders. -->
+	<!-- iCloud's silent push wakes the app to apply or lift the focus shield. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
