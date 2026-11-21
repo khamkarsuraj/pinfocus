@@ -238,13 +238,15 @@ final class PinPanel: NSPanel {
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        shadow = LightOnlyShadow(window: self)
         isMovableByWindowBackground = true
         isExcludedFromWindowsMenu = true
         titleVisibility = .hidden
         acceptsMouseMovedEvents = true
         setAccessibilityLabel("Pinfocus timer")
     }
+
+    private var shadow: LightOnlyShadow?
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -272,6 +274,19 @@ final class PinPanel: NSPanel {
 
     private static func isContextClick(_ event: NSEvent) -> Bool {
         event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+    }
+}
+
+/// Gives a transparent floating window a drop shadow in the light appearance only. In dark mode the
+/// shadow around the glass surface reads as a black border, so it is turned off there and back on when
+/// the appearance changes.
+final class LightOnlyShadow {
+    private var observation: NSKeyValueObservation?
+
+    init(window: NSWindow) {
+        observation = window.observe(\.effectiveAppearance, options: [.initial, .new]) { window, _ in
+            window.hasShadow = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) != .darkAqua
+        }
     }
 }
 
