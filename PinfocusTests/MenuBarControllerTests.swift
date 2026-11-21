@@ -85,8 +85,8 @@ struct MenuBarControllerTests {
         engine.start()
         await Task.yield()
         controller.render()
-        #expect(controller.lastContent == ChipContent(style: .focus, time: "25:00"))
-        #expect(controller.statusItem?.button?.accessibilityValue() as? String == "25 minutes remaining, Focus")
+        #expect(controller.lastContent == ChipContent(style: .focus, time: "30:00"))
+        #expect(controller.statusItem?.button?.accessibilityValue() as? String == "30 minutes remaining, Focus")
 
         engine.pause()
         controller.render()

@@ -268,10 +268,10 @@ final class SettingsStore: ObservableObject {
 
     // MARK: - Actions
 
-    /// The Pomodoro classic, restored by Settings › Timer "Restore defaults".
-    static let defaultTimerMinutes = (focus: 25, shortBreak: 5, longBreak: 15, rounds: 4)
+    /// 30 / 5 / 15 minutes, 4 rounds: the starting values, restored by Settings › Timer "Defaults".
+    static let defaultTimerMinutes = (focus: 30, shortBreak: 5, longBreak: 15, rounds: 4)
 
-    /// Settings › Timer "Restore defaults": 25 / 5 / 15 minutes, 4 rounds. Auto-start is left alone.
+    /// Settings › Timer "Defaults" › Restore: 30 / 5 / 15 minutes, 4 rounds. Auto-start is left alone.
     func restoreTimerDefaults() {
         focusMinutes = Self.defaultTimerMinutes.focus
         shortBreakMinutes = Self.defaultTimerMinutes.shortBreak

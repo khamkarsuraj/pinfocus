@@ -128,8 +128,8 @@ struct SuggestedLengths: Equatable, Sendable {
     static let longBreakMinutes = SettingsStore.defaultTimerMinutes.longBreak
     static let roundsPerSet = SettingsStore.defaultTimerMinutes.rounds
 
-    /// The classic 25 / 5 / 15 · 4, used when onboarding is skipped (#30).
-    static let classic = SuggestedLengths(
+    /// The Settings defaults (30 / 5 / 15 · 4), what a skipped onboarding leaves in place (#30).
+    static let defaults = SuggestedLengths(
         focusMinutes: SettingsStore.defaultTimerMinutes.focus,
         shortBreakMinutes: SettingsStore.defaultTimerMinutes.shortBreak,
         longBreakMinutes: longBreakMinutes,
