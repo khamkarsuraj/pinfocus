@@ -38,7 +38,7 @@ struct TimerEngineTests {
         #expect(engine.state == .idle)
         #expect(engine.round == 1)
         #expect(engine.endDate == nil)
-        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+        #expect(engine.remaining(at: clock.now()) == 30 * 60)
     }
 
     @Test func tickDateFollowsTheClockOnlyWhileRunning() {
@@ -53,24 +53,24 @@ struct TimerEngineTests {
         clock.advance(by: 1)
         ticks.tick()
         #expect(engine.tickDate == clock.now())
-        #expect(engine.remaining(at: engine.tickDate) == 25 * 60 - 1)
+        #expect(engine.remaining(at: engine.tickDate) == 30 * 60 - 1)
 
         engine.pause()
         let pausedAt = engine.tickDate
         clock.advance(by: 30)
         ticks.tick() // the tick source is stopped while paused; a stray tick changes nothing
         #expect(engine.tickDate == pausedAt)
-        #expect(engine.remaining(at: engine.tickDate) == 25 * 60 - 1)
+        #expect(engine.remaining(at: engine.tickDate) == 30 * 60 - 1)
     }
 
     @Test func startSetsEndDateFromClock() {
         let engine = makeEngine()
         engine.start()
         #expect(engine.state == .running)
-        #expect(engine.endDate == clock.now().addingTimeInterval(25 * 60))
+        #expect(engine.endDate == clock.now().addingTimeInterval(30 * 60))
         #expect(ticks.isRunning)
         clock.advance(by: 60)
-        #expect(engine.remaining(at: clock.now()) == 24 * 60)
+        #expect(engine.remaining(at: clock.now()) == 29 * 60)
     }
 
     @Test func pauseAndResumePreserveRemainingWithinTenMilliseconds() {
@@ -82,7 +82,7 @@ struct TimerEngineTests {
         #expect(engine.endDate == nil)
         #expect(ticks.isRunning == false)
         let atPause = engine.remaining(at: clock.now())
-        #expect(abs(atPause - (25 * 60 - 100.004)) < 0.01)
+        #expect(abs(atPause - (30 * 60 - 100.004)) < 0.01)
 
         clock.advance(by: 3_600) // time passes while paused
         #expect(engine.remaining(at: clock.now()) == atPause)
@@ -198,11 +198,11 @@ struct TimerEngineTests {
         #expect(engine.state == .idle)
         #expect(engine.phase == .focus)
         #expect(engine.round == 1)
-        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+        #expect(engine.remaining(at: clock.now()) == 30 * 60)
 
         engine.restart()  // idle again: nothing changes
         #expect(engine.state == .idle)
-        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+        #expect(engine.remaining(at: clock.now()) == 30 * 60)
     }
 
     @Test func restartDoesNotEmitPhaseDidEnd() {
@@ -252,7 +252,7 @@ struct TimerEngineTests {
     @Test func tickBeforeEndDateDoesNothing() {
         let engine = makeEngine()
         engine.start()
-        clock.advance(by: 25 * 60 - 1)
+        clock.advance(by: 30 * 60 - 1)
         ticks.tick()
         #expect(engine.state == .running)
         #expect(engine.phase == .focus)
@@ -266,7 +266,7 @@ struct TimerEngineTests {
         configuration.autoStartNextPhase = true
         let engine = makeEngine(configuration)
         engine.start()
-        clock.advance(by: 25 * 60)
+        clock.advance(by: 30 * 60)
         ticks.tick()
         #expect(engine.phase == .shortBreak)
         #expect(engine.state == .running)
@@ -280,7 +280,7 @@ struct TimerEngineTests {
         engine.configuration.focusDuration = 50 * 60
         engine.configuration.shortBreakDuration = 10 * 60
         #expect(engine.endDate == originalEnd)
-        #expect(engine.remaining(at: clock.now()) == 25 * 60)
+        #expect(engine.remaining(at: clock.now()) == 30 * 60)
 
         engine.skip()
         #expect(engine.remaining(at: clock.now()) == 10 * 60)
@@ -307,9 +307,9 @@ struct TimerEngineTests {
             ticks.tick()
             ticksUntilEnd += 1
         }
-        #expect(ticksUntilEnd == 1_250) // ceil(1500 / 1.2)
+        #expect(ticksUntilEnd == 1_500) // ceil(1800 / 1.2)
         #expect(engine.phase == .shortBreak)
-        #expect(clock.now().timeIntervalSince(startedAt) >= 25 * 60)
-        #expect(clock.now().timeIntervalSince(startedAt) < 25 * 60 + 1.2)
+        #expect(clock.now().timeIntervalSince(startedAt) >= 30 * 60)
+        #expect(clock.now().timeIntervalSince(startedAt) < 30 * 60 + 1.2)
     }
 }

@@ -8,6 +8,13 @@ struct TimerSettingsView: View {
 
     @EnvironmentObject private var settings: SettingsStore
 
+    /// "30 min focus, 5 min short break, 15 min long break, 4 rounds", from the store's defaults.
+    static var defaultsDescription: String {
+        let lengths = SettingsStore.defaultTimerMinutes
+        return "\(lengths.focus) min focus, \(lengths.shortBreak) min short break, "
+            + "\(lengths.longBreak) min long break, \(lengths.rounds) rounds"
+    }
+
     var body: some View {
         Form {
             Section {
@@ -30,9 +37,13 @@ struct TimerSettingsView: View {
                 }
             }
             Section {
-                LabeledContent("Defaults") {
-                    Button("Restore defaults (25 / 5 / 15 · 4)", action: settings.restoreTimerDefaults)
+                LabeledContent {
+                    Button("Restore", action: settings.restoreTimerDefaults)
                         .disabled(settings.timerIsAtDefaults)
+                        .accessibilityLabel("Restore the default lengths")
+                } label: {
+                    Text("Defaults")
+                    Text(Self.defaultsDescription)
                 }
             }
         }

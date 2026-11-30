@@ -36,7 +36,7 @@ struct OnboardingFlowTests {
         #expect(flow.pickupOption == .sometimes)
         #expect(flow.minutesPerPickup == 4)
         #expect(flow.workHoursPerDay == 8)
-        #expect(flow.lengths == .classic)
+        #expect(flow.lengths == SuggestedLengths.suggest(for: .sometimes))
         #expect(!flow.canGoBack)
         #expect(!flow.canSkip)
     }
@@ -70,7 +70,7 @@ struct OnboardingFlowTests {
         flow.skip()
 
         #expect(settings.hasCompletedOnboarding)
-        #expect(settings.focusMinutes == 25)
+        #expect(settings.focusMinutes == 30, "Skip leaves the defaults")
         #expect(settings.phonePickupsPerHour == 4, "Skip stores nothing")
         #expect(recorder.pinsPlaced == 1)
         #expect(recorder.chipHighlights == 0)

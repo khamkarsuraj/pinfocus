@@ -66,7 +66,7 @@ enum OnboardingCopy {
 /// State and actions of the onboarding flow (FR-26 to FR-29), independent of the window that shows it.
 ///
 /// Answers are kept here while the user moves back and forth and written to `SettingsStore` only when
-/// the user taps "Use these" on the result step (#30: the suggestion never replaces the 25 / 5 / 15
+/// the user taps "Use these" on the result step (#30: the suggestion never replaces the 30 / 5 / 15
 /// defaults on its own). Skipping, or closing the window, marks onboarding complete and places the pin
 /// without touching any setting. The three closures in `Actions` are what the app does on the user's
 /// behalf; tests pass counters.

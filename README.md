@@ -46,7 +46,7 @@ subscription delivers a silent push on every change, so nothing polls.
   and the end of the phase lift it too. No notifications and no Live Activity. The app asks for Screen
   Time access on first launch and needs the Family Controls entitlement, which Apple grants per app
   (#116). iOS 16.1 or later.
-- **Other Macs** with “Follow timers started on other Macs” on show the same countdown in their pins
+- **Other Macs** with “Sync other MacBooks” on show the same countdown in their pins
   and chip; any control there takes the timer over.
 
 ```sh
