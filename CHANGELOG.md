@@ -10,6 +10,7 @@ Sync (#102): the running timer on your iPhone, iPad and other Macs.
 - The device list and toggles are cached, so Settings › Sync is filled on launch before iCloud answers
 - Settings › Sync: "Sync other MacBooks" toggle, an "Apple Devices" list, and a remove button on each device that asks first
 - Settings › Timer: the default lengths are 30 / 5 / 15 minutes and 4 rounds, listed under "Defaults" with a Restore button
+- Pins and the pointer countdown drop their window shadow in dark mode, where it looked like a black border around the glass
 
 ## 1.0.0 (unreleased)
 

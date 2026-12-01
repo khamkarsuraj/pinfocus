@@ -182,12 +182,14 @@ final class PointerCountdownPanel: NSPanel {
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        shadow = LightOnlyShadow(window: self)
         isExcludedFromWindowsMenu = true
         animationBehavior = .none
         titleVisibility = .hidden
         setAccessibilityLabel("Pinfocus countdown")
     }
+
+    private var shadow: LightOnlyShadow?
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
