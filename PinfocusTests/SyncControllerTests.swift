@@ -119,7 +119,7 @@ struct SyncControllerTests {
         #expect(published.state == .idle)
         #expect(published.controllerID == "this-mac")
         #expect(published.controllerName == harness.controller.sync.thisDevice.name)
-        #expect(published.phaseDuration == 25 * 60)
+        #expect(published.phaseDuration == 30 * 60)
         #expect(published.accentHex == harness.settings.accentColor.hexString)
     }
 

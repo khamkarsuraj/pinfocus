@@ -38,7 +38,7 @@ GENTLE SOUNDS
 A bell, a chime or a singing bowl marks the end of a phase, and a soft tick counts down the last ten seconds. Pick a sound for focus and another for breaks, set the volume, or turn them off.
 
 YOUR TIMINGS
-Focus, short break, long break and the number of rounds per set are all yours to set. The classic 25/5/15 with four rounds is the default.
+Focus, short break, long break and the number of rounds per set are all yours to set. 30/5/15 with four rounds is the default.
 
 A SHORT START
 First launch asks three questions about how often you reach for your phone, shows how much of your working day that adds up to, and suggests lengths to start with. Skip it if you like.

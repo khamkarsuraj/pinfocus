@@ -37,7 +37,7 @@ struct AppStoreScreenshotTests {
         let launchAtLogin = LaunchAtLoginController(settings: settings)
         let onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions())
         engine.start()
-        clock.advance(by: 9 * 60 + 33)  // 15:27 left of a 25-minute focus
+        clock.advance(by: 14 * 60 + 33)  // 15:27 left of a 30-minute focus
         ticks.tick()  // the pin and popover render at the last tick date
 
         let frames: [(String, AnyView)] = [

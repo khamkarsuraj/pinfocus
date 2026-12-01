@@ -17,7 +17,7 @@ struct SettingsStoreTests {
 
     @Test func defaultsMatchPRD() {
         let store = SettingsStore(userDefaults: makeDefaults())
-        #expect(store.focusMinutes == 25)
+        #expect(store.focusMinutes == 30)
         #expect(store.shortBreakMinutes == 5)
         #expect(store.longBreakMinutes == 15)
         #expect(store.roundsPerSet == 4)
@@ -67,12 +67,12 @@ struct SettingsStoreTests {
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         SettingsStore.registerDefaults(in: defaults)
-        #expect(defaults.integer(forKey: SettingsStore.Keys.focusMinutes) == 25)
+        #expect(defaults.integer(forKey: SettingsStore.Keys.focusMinutes) == 30)
         #expect(defaults.bool(forKey: SettingsStore.Keys.respectDoNotDisturb) == true)
         #expect(defaults.persistentDomain(forName: suite)?[SettingsStore.Keys.focusMinutes] == nil)
 
         let store = SettingsStore(userDefaults: defaults)
-        #expect(store.focusMinutes == 25)
+        #expect(store.focusMinutes == 30)
         #expect(defaults.persistentDomain(forName: suite)?[SettingsStore.Keys.focusMinutes] == nil)
     }
 
@@ -223,7 +223,7 @@ struct SettingsStoreTests {
 
         store.restoreTimerDefaults()
         #expect(store.timerIsAtDefaults)
-        #expect(store.focusMinutes == 25)
+        #expect(store.focusMinutes == 30)
         #expect(store.shortBreakMinutes == 5)
         #expect(store.longBreakMinutes == 15)
         #expect(store.roundsPerSet == 4)

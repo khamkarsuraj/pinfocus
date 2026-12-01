@@ -77,9 +77,11 @@ struct PhoneTimeEstimateTests {
 
     @Test func suggestionTable() {
         let thirty = SuggestedLengths(focusMinutes: 30, shortBreakMinutes: 5, longBreakMinutes: 15, roundsPerSet: 4)
+        let twentyFive = SuggestedLengths(focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, roundsPerSet: 4)
         let twenty = SuggestedLengths(focusMinutes: 20, shortBreakMinutes: 5, longBreakMinutes: 15, roundsPerSet: 4)
         #expect(SuggestedLengths.suggest(for: .rarely) == thirty)
-        #expect(SuggestedLengths.suggest(for: .sometimes) == .classic)
+        #expect(SuggestedLengths.suggest(for: .rarely) == .defaults)
+        #expect(SuggestedLengths.suggest(for: .sometimes) == twentyFive)
         #expect(SuggestedLengths.suggest(for: .often) == twenty)
         #expect(SuggestedLengths.suggest(for: .constantly).focusMinutes == 20)
         // Edges of the raw rule.
@@ -89,11 +91,11 @@ struct PhoneTimeEstimateTests {
         #expect(SuggestedLengths.suggest(pickupsPerHour: 6).focusMinutes == 20)
     }
 
-    @Test func classicMatchesTheSettingsDefaults() {
-        #expect(SuggestedLengths.classic.focusMinutes == SettingsStore.defaultTimerMinutes.focus)
-        #expect(SuggestedLengths.classic.shortBreakMinutes == SettingsStore.defaultTimerMinutes.shortBreak)
-        #expect(SuggestedLengths.classic.longBreakMinutes == SettingsStore.defaultTimerMinutes.longBreak)
-        #expect(SuggestedLengths.classic.roundsPerSet == SettingsStore.defaultTimerMinutes.rounds)
+    @Test func defaultsMatchTheSettingsDefaults() {
+        #expect(SuggestedLengths.defaults.focusMinutes == SettingsStore.defaultTimerMinutes.focus)
+        #expect(SuggestedLengths.defaults.shortBreakMinutes == SettingsStore.defaultTimerMinutes.shortBreak)
+        #expect(SuggestedLengths.defaults.longBreakMinutes == SettingsStore.defaultTimerMinutes.longBreak)
+        #expect(SuggestedLengths.defaults.roundsPerSet == SettingsStore.defaultTimerMinutes.rounds)
     }
 
     // MARK: Copy (design principle 4)

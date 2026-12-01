@@ -284,8 +284,11 @@ final class LightOnlyShadow {
     private var observation: NSKeyValueObservation?
 
     init(window: NSWindow) {
+        // AppKit reports appearance changes on the main thread.
         observation = window.observe(\.effectiveAppearance, options: [.initial, .new]) { window, _ in
-            window.hasShadow = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) != .darkAqua
+            MainActor.assumeIsolated {
+                window.hasShadow = window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) != .darkAqua
+            }
         }
     }
 }
