@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Settings window (Screens › Settings, #22, #73), laid out like System Settings: a sidebar of panes
-/// (General; Timer and Sounds; Pins and Appearance; Sync; About) beside the selected one, whose title sits in the
+/// (General; Timer and Sounds; Pins and Appearance; About) beside the selected one, whose title sits in the
 /// toolbar with back and forward arrows. On macOS 26 the sidebar floats as Liquid Glass and the arrows use
 /// the glass style; earlier versions draw the same layout on the sidebar material. There is no Shortcuts
 /// pane, since the app has no shortcuts. Every control is bound to `SettingsStore` and applies live; there
@@ -78,7 +78,6 @@ struct SettingsPane: View {
         case .pins: PinsSettingsView()
         case .appearance: AppearanceSettingsView()
         case .sounds: SoundsSettingsView()
-        case .sync: SyncSettingsView()
         case .about: AboutSettingsView()
         }
     }

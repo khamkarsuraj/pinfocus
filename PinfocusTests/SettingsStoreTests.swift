@@ -52,11 +52,6 @@ struct SettingsStoreTests {
         #expect(store.minutesPerPickup == 4)
         #expect(store.workHoursPerDay == 8)
 
-        #expect(store.syncEnabled == false)
-        #expect(store.syncReminderFrequency == .once)
-        #expect(store.syncEnabledDevices.isEmpty)
-        #expect(store.syncFollowsOtherMacs == true)
-
         #expect(store.lastSettingsTab == .general)
     }
 
