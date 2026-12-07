@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import PinfocusCore
 
 /// What the bubble beside the pointer says through the last seconds of a phase (#75): "Break in 3" as
 /// focus runs out, "Long break in 3" before the set's last break, "Break ends in 3" as a break runs out.

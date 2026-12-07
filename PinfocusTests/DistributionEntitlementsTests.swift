@@ -2,9 +2,7 @@ import Foundation
 import Testing
 
 /// The two builds differ in exactly one capability: the direct-download build may make outbound network
-/// requests (Sparkle's update check); the App Store build may not, which the privacy policy relies on. Both
-/// carry the iCloud container and silent push for Sync (#110); CloudKit's networking is the system's, not
-/// the app's, so the App Store build still needs no network entitlement.
+/// requests (Sparkle's update check); the App Store build may not, which the privacy policy relies on.
 struct DistributionEntitlementsTests {
     private static let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
@@ -14,24 +12,10 @@ struct DistributionEntitlementsTests {
         return try #require(plist as? [String: Any])
     }
 
-    private static let syncKeys = [
-        "com.apple.developer.icloud-container-identifiers",
-        "com.apple.developer.icloud-services",
-        "com.apple.developer.aps-environment",
-    ]
-
-    @Test func appStoreBuildHasTheSandboxAndSyncAndNothingElse() throws {
+    @Test func appStoreBuildHasTheSandboxAndNothingElse() throws {
         let appStore = try entitlements("Pinfocus/Pinfocus.entitlements")
-        #expect(Set(appStore.keys) == Set(["com.apple.security.app-sandbox"] + Self.syncKeys))
+        #expect(Array(appStore.keys) == ["com.apple.security.app-sandbox"])
         #expect(appStore["com.apple.security.app-sandbox"] as? Bool == true)
-    }
-
-    @Test(arguments: ["Pinfocus/Pinfocus.entitlements", "Direct/PinfocusDirect.entitlements"])
-    func bothBuildsUseTheSameICloudContainerWithSilentPush(path: String) throws {
-        let plist = try entitlements(path)
-        #expect(plist["com.apple.developer.icloud-container-identifiers"] as? [String] == ["iCloud.app.pinfocus"])
-        #expect(plist["com.apple.developer.icloud-services"] as? [String] == ["CloudKit"])
-        #expect(plist["com.apple.developer.aps-environment"] as? String == "production")
     }
 
     @Test func directBuildIsSandboxedWithOutboundNetworkOnly() throws {

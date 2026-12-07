@@ -1,5 +1,4 @@
 import AppKit
-import PinfocusCore
 import SwiftUI
 import Testing
 @testable import Pinfocus

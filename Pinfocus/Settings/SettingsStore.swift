@@ -1,7 +1,6 @@
 import AppKit
 import Combine
 import Foundation
-import PinfocusCore
 
 /// Pin size options (FR-10, #88), smallest first. Point sizes live in `PinSize.dimensions` (PinView.swift).
 enum PinSize: String, Codable, CaseIterable, Sendable {

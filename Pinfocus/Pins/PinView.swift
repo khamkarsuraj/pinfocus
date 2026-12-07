@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import PinfocusCore
 import SwiftUI
 
 extension PinSize {

@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import PinfocusCore
 
 /// Single source of truth for the Pomodoro timer. No UI.
 ///

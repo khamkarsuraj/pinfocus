@@ -1,4 +1,3 @@
-import PinfocusCore
 import SwiftUI
 
 /// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause,

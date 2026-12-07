@@ -5,10 +5,6 @@ name: Release
 #   direct      archives `PinfocusDirect` with Developer ID, notarizes and staples it, wraps it in a DMG,
 #               signs the DMG for Sparkle and publishes a GitHub Release with the DMG and the appcast;
 #               the Pages workflow then serves that appcast at the feed URL
-# Every build carries the iCloud container `iCloud.app.pinfocus` and push (Sync, #110). The App Store
-# builds get their profiles through -allowProvisioningUpdates, which also registers the capabilities on the
-# App IDs. The Developer ID build needs a Developer ID provisioning profile with iCloud and push: create it
-# once in the developer portal for app.pinfocus.mac and store it base64-encoded in DIRECT_PROVISIONING_PROFILE.
 # The build number (CFBundleVersion) is the workflow run number, so every upload is unique and traceable
 # to a run, and each direct release is newer than the last for Sparkle; the marketing version comes from
 # the project (the tag must match it: `v0.1` for MARKETING_VERSION 0.1).
@@ -23,8 +19,6 @@ name: Release
 #   DIST_CERTIFICATES_PASSWORD  The .p12 password
 #   SPARKLE_PRIVATE_ED_KEY The EdDSA private key matching SPARKLE_PUBLIC_ED_KEY in PinfocusDirect.xcodeproj
 #                          (what Sparkle's `generate_keys -x` exports)
-#   DIRECT_PROVISIONING_PROFILE  A Developer ID provisioning profile for app.pinfocus.mac with the iCloud
-#                          and Push Notifications capabilities, base64-encoded (Sync, #110)
 
 on:
   push:
@@ -157,21 +151,7 @@ jobs:
           security find-identity -v -p codesigning "$RUNNER_TEMP/release.keychain-db" | grep -q "Developer ID Application" \
             || { echo "DIST_CERTIFICATES_P12 holds no Developer ID Application certificate." >&2; exit 1; }
 
-      # Sync's iCloud and push entitlements need a Developer ID provisioning profile (#110); the profile's
-      # name is read from it so the project never has to know it.
-      - name: Install the Developer ID provisioning profile
-        id: profile
-        env:
-          PROFILE_BASE64: ${{ secrets.DIRECT_PROVISIONING_PROFILE }}
-        run: |
-          [[ -n "$PROFILE_BASE64" ]] || { echo "DIRECT_PROVISIONING_PROFILE is not set." >&2; exit 1; }
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/direct.provisionprofile"
-          uuid=$(security cms -D -i "$RUNNER_TEMP/direct.provisionprofile" | plutil -extract UUID raw -o - -)
-          name=$(security cms -D -i "$RUNNER_TEMP/direct.provisionprofile" | plutil -extract Name raw -o - -)
-          cp "$RUNNER_TEMP/direct.provisionprofile" ~/Library/MobileDevice/Provisioning\ Profiles/"$uuid.provisionprofile"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-
+      # The sandboxed direct build needs no provisioning profile, so Developer ID is a plain manual signing.
       - name: Archive PinfocusDirect (Universal, Release, Developer ID)
         run: |
           set -o pipefail
@@ -188,7 +168,6 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Developer ID Application" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            PROVISIONING_PROFILE_SPECIFIER="${{ steps.profile.outputs.name }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
           | xcbeautify --renderer github-actions
 

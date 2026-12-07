@@ -1,11 +1,9 @@
 included:
   - Pinfocus
   - PinfocusTests
-  - PinfocusCore
 
 excluded:
   - .build
-  - PinfocusCore/.build
   - DerivedData
   - docs
 
