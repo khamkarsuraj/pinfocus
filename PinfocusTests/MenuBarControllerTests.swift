@@ -145,6 +145,19 @@ struct MenuBarControllerTests {
         #expect(MenuBarController.click(justOutside, isOutsideAllOf: [popoverWindow]))
     }
 
+    /// Over a display with a full-screen app the popover window stayed on the desktop Space, behind the
+    /// full-screen window (2026-11-20), so it joins every Space and full-screen Spaces in particular.
+    @Test func popoverWindowJoinsEverySpace() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: .borderless, backing: .buffered, defer: true
+        )
+        window.collectionBehavior = .ignoresCycle
+        MenuBarController.joinEverySpace(window)
+        #expect(window.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(window.collectionBehavior.contains(.fullScreenAuxiliary))
+        #expect(window.collectionBehavior.contains(.ignoresCycle))
+    }
+
     @Test func outsideClickMonitorsOnlyLiveWhileThePopoverIsShown() {
         let engine = TimerEngine(tickSource: ManualTickSource())
         let controller = MenuBarController(engine: engine, settings: makeSettings())
