@@ -109,9 +109,9 @@ struct PhoneTimeEstimate: Equatable, Sendable {
     var perWeek: FormattedTime { Self.format(hours: hoursPerWeek) }
 
     /// The one plain sentence (FR-27, design principle 4): a number, no judgement.
-    /// "During work, that's about 2.1 hours a day, 10.7 hours a week on your phone."
+    /// "During work, that could add up to about 2.1 hours a day, 10.7 hours a week on your phone."
     var sentence: String {
-        "During work, that’s about \(perDay.text) a day, \(perWeek.text) a week on your phone."
+        "During work, that could add up to about \(perDay.text) a day, \(perWeek.text) a week on your phone."
     }
 }
 

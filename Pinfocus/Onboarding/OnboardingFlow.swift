@@ -30,7 +30,7 @@ enum OnboardingCopy {
     static let minutesPerCheckQuestion = "About how long is each check?"
     static let workHoursQuestion = "How many hours do you work a day?"
 
-    static let resultLead = "During work, that’s about"
+    static let resultLead = "During work, that could add up to about"
     static let resultTrail = "on your phone. Here’s a rhythm that fits that."
     static let perDay = "a day"
     static let perWeek = "a week"
@@ -38,6 +38,8 @@ enum OnboardingCopy {
     static let shortBreakLabel = "Short break"
     static let longBreakLabel = "Long break"
     static let longBreakDetail = "after \(SuggestedLengths.roundsPerSet) rounds"
+    /// Why the suggested focus gets shorter as pickups go up (`SuggestedLengths.suggest`).
+    static let resultWhy = "More phone pickups mean a shorter focus, so each round feels within reach."
     static let resultFootnote = "You can change these any time in Settings › Timer."
 
     static let placePinTitle = "Your first pin is on screen"
@@ -48,7 +50,7 @@ enum OnboardingCopy {
 
     static let back = "Back"
     static let skip = "Skip"
-    static let skipHint = "Keeps the standard 25, 5 and 15 minute lengths and places the pin"
+    static let skipHint = "Keeps the standard 30, 5 and 15 minute lengths and places the pin"
     static let `continue` = "Continue"
     static let useThese = "Use these"
     static let startFirstFocus = "Start first focus"
@@ -57,7 +59,7 @@ enum OnboardingCopy {
     static let all: [String] = [
         welcomeTitle, welcomeBody, phoneCheckTitle, phoneCheckSubtitle, phoneCheckGroupLabel,
         phoneTimeTitle, minutesPerCheckQuestion, workHoursQuestion,
-        resultLead, resultTrail, perDay, perWeek, focusLabel, shortBreakLabel, longBreakLabel, longBreakDetail, resultFootnote,
+        resultLead, resultTrail, perDay, perWeek, focusLabel, shortBreakLabel, longBreakLabel, longBreakDetail, resultWhy, resultFootnote,
         placePinTitle, placePinBody, placePinEveryDisplay, dragHint,
         back, skip, skipHint, `continue`, useThese, startFirstFocus,
     ]
