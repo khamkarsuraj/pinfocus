@@ -23,35 +23,7 @@ On launch the app shows a chip in the menu bar and a floating pin on every displ
 displays” off there is one pin, on the menu bar display until you drag it to another one. Click the chip for the popover; right-click it for a
 minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
 main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance,
-Sounds, Sync and About tabs; every change applies live.
-
-The command above builds without signing (`CODE_SIGNING_ALLOWED=NO` is what CI passes). The iCloud
-and push entitlements that Sync needs make Xcode ask for a provisioning profile otherwise. The team is
-set in the project, so building from Xcode once registers the Mac, creates the development profile and
-turns the iCloud and push capabilities on for the App ID; after that, `xcodebuild` can sign too.
-
-### Sync with iPhone, iPad and other Macs
-
-Settings › Sync shares the running timer through the user's iCloud account (the CloudKit private
-database in the container `iCloud.app.pinfocus`; nothing leaves the account and there is no server of
-ours). It is off by default. The Mac that starts a timer writes one `Timer` record; every device with
-Sync on keeps a `Device` record, which is what the device list in Settings shows. A database
-subscription delivers a silent push on every change, so nothing polls.
-
-- **iPhone and iPad** run the `PinfocusiOS` target: a view-only screen, and the focus reminder. While the
-  Mac's focus phase runs, a Screen Time usage monitor counts phone use; after a minute the app shields
-  every app, which makes iOS cover the one in use with a full-screen panel: the time left and a "Not now"
-  button. "Not now" lifts the shield (the Home Screen is only dimmed while the panel is due) for the rest
-  of the focus, or until 5 or 10 more minutes of phone use, as chosen on the Mac. Breaks, pauses, stops
-  and the end of the phase lift it too. No notifications and no Live Activity. The app asks for Screen
-  Time access on first launch and needs the Family Controls entitlement, which Apple grants per app
-  (#116). iOS 16.1 or later.
-- **Other Macs** with “Sync other MacBooks” on show the same countdown in their pins
-  and chip; any control there takes the timer over.
-
-```sh
-xcodebuild -project Pinfocus.xcodeproj -scheme PinfocusiOS -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-```
+Sounds and About tabs; every change applies live.
 
 ### Direct-download build
 
@@ -98,13 +70,11 @@ Tools/make_direct_release.sh path/to/Pinfocus.app /tmp/direct-release
 ## Tests
 
 ```sh
-xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
-swift test --package-path PinfocusCore
+xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=macOS' test
 ```
 
-Tests use Swift Testing and live in `PinfocusTests` and `PinfocusCore/Tests`. The timer tests drive a
-`ManualClock` and a `ManualTickSource`, so sleep/wake and clock jumps are simulated without waiting; the
-Sync tests drive `SyncEngine` with an in-memory store, so no iCloud account is involved.
+Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `ManualClock` and a
+`ManualTickSource`, so sleep/wake and clock jumps are simulated without waiting.
 
 ## Layout
 
@@ -118,12 +88,6 @@ Sync tests drive `SyncEngine` with an in-memory store, so no iCloud account is i
 | `Pinfocus/Pointer` | The countdown bubble that follows the pointer through the last 5 or 10 seconds of a phase |
 | `Pinfocus/Sounds` | `SoundPlayer` (plays the chosen sound when a phase ends) and the `BundledSound` list |
 | `Pinfocus/Onboarding` | First-launch flow (M5) |
-| `Pinfocus/Sync` | `SyncController`: publishes this Mac's timer and follows another Mac's |
-| `Pinfocus/Settings/SyncSettingsView.swift` | Settings › Sync: the iCloud toggle, reminder frequency and device list |
-| `PinfocusCore` | Swift package shared with iOS: the timer's value types, `PinTimeFormatter`, `TimerSnapshot`, `SyncDevice`, `SyncEngine`, `CloudKitSyncTransport`, and the focus shield (`FocusShield` policy and copy, `ShieldStateStore`, `ShieldSystem` for the Screen Time calls) |
-| `iOS` | Pinfocus for iPhone and iPad: the screen, Screen Time access and the shield controller |
-| `iOSShieldUI`, `iOSShieldAction`, `iOSActivityMonitor` | The three Screen Time extensions: the panel over the app in use, its "Not now" button, and the monitor that raises the shield after the minute (or interval) of use and lifts it at the end of the phase |
-| `iOSSupport` | The iOS targets' Info.plist additions and entitlements |
 | `Pinfocus/Resources` | Asset catalog and the bundled sounds (`Sounds/`, with `LICENSES.md`) |
 | `Tools` | `generate_sounds.py` (bundled sounds), `generate_app_icon.swift`, `measure_performance.sh` and `measure_timer_accuracy.py` (the numbers below), `appstore_screenshots.sh` (App Store screenshots from the real views) |
 | `AppStore` | Listing copy, review notes and the privacy answers for App Store Connect; `screenshots/` is generated and not committed |

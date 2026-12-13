@@ -1,5 +1,4 @@
 import AppKit
-import PinfocusCore
 
 /// How the chip looks (FR-18): filled during focus, outlined during a break, dimmed with a pause glyph when
 /// paused, and an icon only when idle.

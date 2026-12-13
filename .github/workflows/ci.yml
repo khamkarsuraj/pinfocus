@@ -29,12 +29,6 @@ jobs:
       - name: SwiftLint (strict)
         run: swiftlint lint --strict --reporter github-actions-logging
 
-      # The shared package (timer types and the Sync layer) has its own tests, run with a fake store.
-      - name: Test PinfocusCore
-        run: swift test --package-path PinfocusCore
-
-      # Signing is off: the iCloud and push entitlements (Sync, #110) need a provisioning profile, which only
-      # the Release workflow has. The linker still ad-hoc signs the binaries, so the tests run as before.
       - name: Build (Universal) and test
         run: |
           set -o pipefail
@@ -46,22 +40,10 @@ jobs:
             -skipPackagePluginValidation \
             ARCHS="arm64 x86_64" \
             ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
             build test \
-          | xcbeautify --renderer github-actions
-
-      # The iPhone and iPad companion (#107) and its three Screen Time extensions (#117), built for the simulator.
-      - name: Build Pinfocus for iOS
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project Pinfocus.xcodeproj \
-            -scheme PinfocusiOS \
-            -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            build \
           | xcbeautify --renderer github-actions
 
       # The direct-download build shares every source file but adds Sparkle and DIRECT_DISTRIBUTION,
@@ -77,6 +59,8 @@ jobs:
             -skipPackagePluginValidation \
             ARCHS="arm64 x86_64" \
             ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
             build \
           | xcbeautify --renderer github-actions

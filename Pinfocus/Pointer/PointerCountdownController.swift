@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import PinfocusCore
 import SwiftUI
 
 /// Shows `PointerCountdown` in a small click-through panel that follows the pointer onto any screen (#75).

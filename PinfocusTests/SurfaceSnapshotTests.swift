@@ -1,5 +1,4 @@
 import AppKit
-import PinfocusCore
 import SwiftUI
 import Testing
 @testable import Pinfocus
@@ -98,39 +97,10 @@ struct SurfaceSnapshotTests {
                 .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
                 .environmentObject(settings).environmentObject(engine).environmentObject(player)
                 .environmentObject(launchAtLogin).environmentObject(onboarding)
-                .environmentObject(SoftwareUpdates.appStore { _ in })
-                .environmentObject(makeSyncController(engine: engine, settings: settings)))
+                .environmentObject(SoftwareUpdates.appStore { _ in }))
         }
 
-        try snap("settings-sync-on", syncPaneWithDevices())
-
-        #expect(count == 2 * (8 + 2 + 5 + 5 + 7 + 1))
-    }
-
-    /// Sync off and never started, so no store is touched.
-    private func makeSyncController(engine: TimerEngine, settings: SettingsStore) -> SyncController {
-        SyncController(engine: engine, settings: settings, cache: MemorySyncCache(), transport: { UnavailableSyncTransport() })
-    }
-
-    /// Settings › Sync with Sync on and devices listed (#105), from a seeded cache; the engine is never
-    /// started, so no store is touched.
-    private func syncPaneWithDevices() -> some View {
-        let seen = Date().addingTimeInterval(-2 * 3600)
-        let cache = MemorySyncCache(deviceID: "this-mac")
-        cache.devices = [
-            SyncDevice(id: "this-mac", name: "This Mac", kind: .mac, model: "Mac15,6", lastSeen: Date(), appVersion: "0.2"),
-            SyncDevice(id: "phone", name: "Suraj's iPhone", kind: .iPhone, model: "iPhone16,1", lastSeen: seen, appVersion: "0.2"),
-            SyncDevice(
-                id: "pad", name: "iPad", kind: .iPad, model: "iPad14,3", lastSeen: seen.addingTimeInterval(-40 * 86_400), appVersion: "0.2"
-            ),
-            SyncDevice(id: "studio", name: "Studio Mac", kind: .mac, model: "Mac14,13", lastSeen: seen, appVersion: "0.2"),
-        ]
-        let engine = SyncEngine(transport: { UnavailableSyncTransport() }, cache: cache, device: cache.devices[0])
-        let settings = makeSettings()
-        settings.syncEnabled = true
-        settings.syncEnabledDevices = ["phone", "studio"]
-        return SyncSettingsForm(settings: settings, sync: engine)
-            .frame(width: SettingsView.size.width - SettingsView.sidebarWidth)
+        #expect(count == 2 * (8 + 2 + 5 + 5 + 6))
     }
 
     /// Draws `view` at its fitting size on the window background in the given appearance and writes a PNG.
