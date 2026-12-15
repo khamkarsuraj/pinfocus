@@ -84,10 +84,15 @@ struct PopoverView: View {
 
     private var toggles: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle("Show pins", isOn: $settings.pinsVisible)
-                .accessibilityHint("Shows or hides the floating timer on your displays")
-            Toggle("All displays", isOn: $settings.showOnAllDisplays)
-                .accessibilityHint("Shows a pin on every display, or only the one with the menu bar")
+            // Labels fill the row so both switches sit at the trailing edge, one under the other.
+            Toggle(isOn: $settings.pinsVisible) {
+                Text("Show pins").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityHint("Shows or hides the floating timer on your displays")
+            Toggle(isOn: $settings.showOnAllDisplays) {
+                Text("All displays").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityHint("Shows a pin on every display, or only the one with the menu bar")
             if settings.menuBarOnly {
                 Text("Menu bar only is on (Settings › General), so pins stay hidden.")
                     .font(.caption)
