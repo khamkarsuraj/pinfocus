@@ -63,7 +63,7 @@ struct PopoverView: View {
 
             HStack(spacing: 8) {
                 Button(action: engine.restart) {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: "backward.end.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .help("Restart this phase from the beginning")
