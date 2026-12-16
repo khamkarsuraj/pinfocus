@@ -82,7 +82,8 @@ struct SoundsSettingsView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 150)
+                // Trailing, so both pop-ups' arrows sit in one column beside the Preview buttons.
+                .frame(width: 150, alignment: .trailing)
                 Button {
                     player.preview(selection.wrappedValue)
                 } label: {
