@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause,
-/// Restart and Skip, the two pin toggles, then Settings… and Quit. Everything else lives in Settings (design principle 5).
+/// Restart and Skip, the two pin toggles, then Settings and Quit. Everything else lives in Settings (design principle 5).
 ///
 /// Like the pin, it renders `remaining(at: engine.tickDate)` and redraws only when the engine publishes.
 struct PopoverView: View {
@@ -9,7 +9,7 @@ struct PopoverView: View {
 
     @ObservedObject var engine: TimerEngine
     @ObservedObject var settings: SettingsStore
-    /// Closes the popover; used after Settings… and Quit.
+    /// Closes the popover; used after Settings and Quit.
     var dismiss: @MainActor () -> Void = {}
     var openSettings: @MainActor () -> Void = PinMenu.showSettingsWindow
 
@@ -106,7 +106,7 @@ struct PopoverView: View {
 
     private var footer: some View {
         HStack {
-            Button("Settings…") {
+            Button("Settings") {
                 // Settings first so the app still has a window when the popover's close hands activation back.
                 openSettings()
                 dismiss()
