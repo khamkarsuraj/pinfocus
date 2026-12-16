@@ -112,7 +112,7 @@ struct PopoverView: View {
                 dismiss()
             }
             Spacer()
-            Button("Quit Pinfocus") {
+            Button("Quit") {
                 dismiss()
                 NSApp.terminate(nil)
             }
