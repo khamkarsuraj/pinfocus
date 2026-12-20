@@ -1,9 +1,11 @@
 # Changelog
 
-## 0.2 (unreleased)
+## 0.2 (2026-12-20)
 
 - Settings › Timer: the default lengths are 30 / 5 / 15 minutes and 4 rounds, listed under "Defaults" with a Restore button
 - Pins and the pointer countdown drop their window shadow in dark mode, where it looked like a black border around the glass
+- The popover opens over a full-screen app on any display, instead of behind it
+- Onboarding says why the suggested focus gets shorter with more phone pickups, and words the phone-time estimate as "could add up to about"
 
 ## 1.0.0 (unreleased)
 
