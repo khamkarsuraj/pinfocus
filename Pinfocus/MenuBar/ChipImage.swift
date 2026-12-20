@@ -1,7 +1,7 @@
 import AppKit
 
-/// How the chip looks (FR-18): filled during focus, outlined during a break, dimmed with a pause glyph when
-/// paused, and an icon only when idle.
+/// How the chip looks (FR-18): filled during focus, outlined during a break, dimmed when paused, and an icon
+/// only when idle.
 enum ChipStyle: Equatable, Sendable {
     case focus
     case breakOutlined
@@ -41,7 +41,7 @@ struct ChipContent: Equatable, Sendable {
 ///
 /// 20 pt tall with a 6 pt radius; SF Mono 12 pt semibold digits, tabular, so the width only changes when
 /// the digit count does. Focus is a filled chip with the digits knocked out; break is a 1 pt outline;
-/// paused is the outline at secondary-label opacity with a pause glyph; idle is the ring-and-dot mark, no digits.
+/// paused is the outline at secondary-label opacity; idle is the ring-and-dot mark, no digits.
 enum ChipImage {
     static let height: CGFloat = 20
     static let cornerRadius: CGFloat = 6
@@ -120,20 +120,5 @@ enum ChipImage {
         }
         text.draw(at: textOrigin)
         context.restoreGState()
-
-        if style == .paused {
-            drawPauseGlyph(in: rect, color: ink)
-        }
-    }
-
-    /// Two 1.5 pt bars inside the left padding.
-    private static func drawPauseGlyph(in rect: NSRect, color: NSColor) {
-        color.setFill()
-        let barHeight: CGFloat = 6
-        let barWidth: CGFloat = 1.5
-        let y = ((rect.height - barHeight) / 2).rounded()
-        for x in [2.5, 5] as [CGFloat] {
-            NSBezierPath(roundedRect: NSRect(x: x, y: y, width: barWidth, height: barHeight), xRadius: 0.75, yRadius: 0.75).fill()
-        }
     }
 }

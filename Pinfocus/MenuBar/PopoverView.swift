@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The compact popover under the chip (FR-19, Screens › Chip popover): phase and round, the time, Start/Pause,
-/// Restart and Skip, the two pin toggles, then Settings… and Quit. Everything else lives in Settings (design principle 5).
+/// Restart and Skip, the two pin toggles, then Settings and Quit. Everything else lives in Settings (design principle 5).
 ///
 /// Like the pin, it renders `remaining(at: engine.tickDate)` and redraws only when the engine publishes.
 struct PopoverView: View {
@@ -9,7 +9,7 @@ struct PopoverView: View {
 
     @ObservedObject var engine: TimerEngine
     @ObservedObject var settings: SettingsStore
-    /// Closes the popover; used after Settings… and Quit.
+    /// Closes the popover; used after Settings and Quit.
     var dismiss: @MainActor () -> Void = {}
     var openSettings: @MainActor () -> Void = PinMenu.showSettingsWindow
 
@@ -63,7 +63,7 @@ struct PopoverView: View {
 
             HStack(spacing: 8) {
                 Button(action: engine.restart) {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: "backward.end.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .help("Restart this phase from the beginning")
@@ -84,10 +84,15 @@ struct PopoverView: View {
 
     private var toggles: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle("Show pins", isOn: $settings.pinsVisible)
-                .accessibilityHint("Shows or hides the floating timer on your displays")
-            Toggle("All displays", isOn: $settings.showOnAllDisplays)
-                .accessibilityHint("Shows a pin on every display, or only the one with the menu bar")
+            // Labels fill the row so both switches sit at the trailing edge, one under the other.
+            Toggle(isOn: $settings.pinsVisible) {
+                Text("Show pins").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityHint("Shows or hides the floating timer on your displays")
+            Toggle(isOn: $settings.showOnAllDisplays) {
+                Text("All displays").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityHint("Shows a pin on every display, or only the one with the menu bar")
             if settings.menuBarOnly {
                 Text("Menu bar only is on (Settings › General), so pins stay hidden.")
                     .font(.caption)
@@ -101,13 +106,13 @@ struct PopoverView: View {
 
     private var footer: some View {
         HStack {
-            Button("Settings…") {
+            Button("Settings") {
                 // Settings first so the app still has a window when the popover's close hands activation back.
                 openSettings()
                 dismiss()
             }
             Spacer()
-            Button("Quit Pinfocus") {
+            Button("Quit") {
                 dismiss()
                 NSApp.terminate(nil)
             }
