@@ -215,7 +215,7 @@ struct AboutSettingsView: View {
         }
     }
 
-    static let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1"
+    static let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2"
 }
 
 struct AppearanceSettingsView: View {
