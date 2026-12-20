@@ -24,7 +24,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private let engine: TimerEngine
     private let settings: SettingsStore
     private let statusMenu: StatusMenu
-    private let logger = Logger(subsystem: "app.pinfocus.mac", category: "MenuBar")
+    let logger = Logger(subsystem: "app.pinfocus.mac", category: "MenuBar")
 
     private(set) var statusItem: NSStatusItem?
     private(set) var popover: NSPopover?
@@ -163,9 +163,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         let popover = preparePopover()
+        let mouse = NSEvent.mouseLocation
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         installCloseWatchers()
+        logPopoverPlacement(popover, clickAt: mouse)
     }
 
     // MARK: - Closing
@@ -292,6 +294,22 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         return popover
     }
 
+    /// The popover's window is ordered on screen after this. Out of the box it belongs to one Space only,
+    /// so over a display showing a full-screen app it was created on that display but left on its desktop
+    /// Space, behind the full-screen window and out of sight (found 2026-11-20 on a two-display Mac).
+    nonisolated func popoverWillShow(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            if let window = popover?.contentViewController?.view.window {
+                Self.joinEverySpace(window)
+            }
+        }
+    }
+
+    /// Lets `window` show on whichever Space the chip was clicked on, full-screen Spaces included.
+    static func joinEverySpace(_ window: NSWindow) {
+        window.collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
+    }
+
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
             removeCloseWatchers()
@@ -317,79 +335,5 @@ private final class PopoverHostingController: NSHostingController<PopoverView> {
 
     override func cancelOperation(_ sender: Any?) {
         popover?.performClose(sender)
-    }
-}
-
-/// A transparent, click-through panel that draws a 2 pt rounded ring just outside the chip, above the
-/// menu bar.
-final class ChipHighlightPanel: NSPanel {
-    static let inset: CGFloat = -4
-    static let lineWidth: CGFloat = 2
-
-    init(around chipFrame: NSRect, accent: NSColor) {
-        let frame = chipFrame.insetBy(dx: Self.inset, dy: Self.inset)
-        super.init(contentRect: frame, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = false
-        ignoresMouseEvents = true
-        isReleasedWhenClosed = false
-        isExcludedFromWindowsMenu = true
-        contentView = RingView(accent: accent)
-        setAccessibilityElement(false)
-    }
-
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-
-    /// Fades the ring to a quarter and back `times` times across `seconds`. The steps are scheduled up
-    /// front rather than chained on animation completions, which only arrive while the run loop spins.
-    func pulse(times: Int, over seconds: TimeInterval) {
-        guard times > 0 else { return }
-        let half = seconds / Double(times) / 2
-        for step in 0..<(times * 2) {
-            let target: CGFloat = step.isMultiple(of: 2) ? 0.25 : 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + half * Double(step)) { [weak self] in
-                guard let self, isVisible else { return }
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = half
-                    self.animator().alphaValue = target
-                }
-            }
-        }
-    }
-
-    func fadeOut(then completion: @escaping @MainActor () -> Void) {
-        let duration = 0.3
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration
-            animator().alphaValue = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: completion)
-    }
-
-    private final class RingView: NSView {
-        let accent: NSColor
-
-        init(accent: NSColor) {
-            self.accent = accent
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) is not supported")
-        }
-
-        override func draw(_ dirtyRect: NSRect) {
-            let width = ChipHighlightPanel.lineWidth
-            let radius = ChipImage.cornerRadius - ChipHighlightPanel.inset
-            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: width / 2, dy: width / 2), xRadius: radius, yRadius: radius)
-            path.lineWidth = width
-            accent.setStroke()
-            path.stroke()
-        }
     }
 }
