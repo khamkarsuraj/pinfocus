@@ -31,9 +31,13 @@ struct ResultStep: View {
             .accessibilityRepresentation { Text(estimate.sentence) }
 
             lengthsCard
-            Text(OnboardingCopy.resultFootnote)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+            VStack(spacing: 4) {
+                Text(OnboardingCopy.resultWhy)
+                Text(OnboardingCopy.resultFootnote)
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 60)
     }

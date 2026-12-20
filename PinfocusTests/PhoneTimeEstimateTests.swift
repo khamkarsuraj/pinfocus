@@ -10,7 +10,7 @@ struct PhoneTimeEstimateTests {
         #expect(abs(estimate.hoursPerWeek - 10.6667) < 0.001)
         #expect(estimate.perDay == .init(number: "2.1", unit: "hours"))
         #expect(estimate.perWeek == .init(number: "10.7", unit: "hours"))
-        #expect(estimate.sentence == "During work, that’s about 2.1 hours a day, 10.7 hours a week on your phone.")
+        #expect(estimate.sentence == "During work, that could add up to about 2.1 hours a day, 10.7 hours a week on your phone.")
     }
 
     @Test func zeroPickupsIsZeroMinutes() {
