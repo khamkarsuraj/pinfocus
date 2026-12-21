@@ -11,11 +11,11 @@ name: Release
 #
 # Required repository secrets:
 #   APPLE_TEAM_ID          Developer team ID (10 characters)
-#   ASC_KEY_ID             App Store Connect API key ID (the key also notarizes, so it needs the
-#   ASC_ISSUER_ID          App Store Connect API issuer ID             Developer role or higher)
+#   ASC_KEY_ID             App Store Connect API key ID (the key notarizes and cloud-signs the App Store
+#   ASC_ISSUER_ID          App Store Connect API issuer ID             build, so it needs the Admin role)
 #   ASC_API_KEY_P8         The .p8 key contents, base64-encoded
-#   DIST_CERTIFICATES_P12  A .p12 holding the "Apple Distribution", "Mac Installer Distribution" and
-#                          "Developer ID Application" certificates with their private keys, base64-encoded
+#   DIST_CERTIFICATES_P12  A .p12 holding the "Developer ID Application" certificate with its private key,
+#                          base64-encoded (the App Store build uses Apple's cloud-managed certificates)
 #   DIST_CERTIFICATES_PASSWORD  The .p12 password
 #   SPARKLE_PRIVATE_ED_KEY The EdDSA private key matching SPARKLE_PUBLIC_ED_KEY in PinfocusDirect.xcodeproj
 #                          (what Sparkle's `generate_keys -x` exports)
@@ -24,6 +24,12 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      job:
+        description: Which build to run
+        type: choice
+        options: [both, testflight, direct]
+        default: both
 
 concurrency:
   group: release-${{ github.ref }}
@@ -32,6 +38,7 @@ concurrency:
 jobs:
   testflight:
     name: Archive and upload to TestFlight
+    if: inputs.job != 'direct'  # a tag push has no input, so both jobs run
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -46,22 +53,7 @@ jobs:
       - name: Install the App Store Connect API key
         run: echo "${{ secrets.ASC_API_KEY_P8 }}" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
 
-      - name: Import the distribution certificates into a temporary keychain
-        env:
-          P12_BASE64: ${{ secrets.DIST_CERTIFICATES_P12 }}
-          P12_PASSWORD: ${{ secrets.DIST_CERTIFICATES_PASSWORD }}
-        run: |
-          keychain_password=$(uuidgen)
-          security create-keychain -p "$keychain_password" "$RUNNER_TEMP/release.keychain-db"
-          security set-keychain-settings -lut 3600 "$RUNNER_TEMP/release.keychain-db"
-          security unlock-keychain -p "$keychain_password" "$RUNNER_TEMP/release.keychain-db"
-          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
-          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A \
-            -t cert -f pkcs12 -k "$RUNNER_TEMP/release.keychain-db"
-          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$RUNNER_TEMP/release.keychain-db"
-          security list-keychains -d user -s "$RUNNER_TEMP/release.keychain-db" login.keychain-db
-          rm "$RUNNER_TEMP/dist.p12"
-
+      # Signed locally here; the export step re-signs with cloud-managed distribution certificates.
       - name: Archive (Universal, Release)
         run: |
           set -o pipefail
@@ -79,7 +71,7 @@ jobs:
             ARCHS="arm64 x86_64" \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_IDENTITY="-" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
           | xcbeautify --renderer github-actions
@@ -106,14 +98,13 @@ jobs:
           path: ${{ env.ARCHIVE_PATH }}/dSYMs
           if-no-files-found: ignore
 
-      - name: Remove the keychain and key
+      - name: Remove the key
         if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
-          rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
 
   direct:
     name: Notarized direct-download build
+    if: inputs.job != 'testflight'
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
