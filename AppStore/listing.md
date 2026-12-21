@@ -13,7 +13,7 @@ Everything App Store Connect asks for, in the order it asks. Character limits ar
 | Primary category | Productivity |
 | Secondary category | Utilities |
 | Age rating | 4+ (no questionnaire item applies) |
-| Price | Per the pricing decision (#36). Default: Free, no in-app purchases |
+| Price | Free, no in-app purchases (decided in #36) |
 | Availability | All territories |
 | Copyright | 2026 Suraj Khamkar |
 
