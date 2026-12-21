@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0 (2026-12-20)
 
 - A new look, Cobalt: Settings, onboarding and the popover are dark glass over a deep blue backdrop with heavy headlines, wide rows, white check toggles and pill buttons, in light and dark mode alike
 - Settings switches panes with a pill tab bar at the foot of the window instead of a sidebar; Timer, Pins and Appearance open with a live pin
@@ -17,7 +17,7 @@
 - The popover opens over a full-screen app on any display, instead of behind it
 - Onboarding says why the suggested focus gets shorter with more phone pickups, and words the phone-time estimate as "could add up to about"
 
-## 1.0.0 (unreleased)
+## 0.1 (2026-11-15)
 
 Initial release.
 
