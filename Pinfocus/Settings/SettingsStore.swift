@@ -167,6 +167,7 @@ final class SettingsStore: ObservableObject {
     @Published var tickEnabled: Bool { didSet { set(tickEnabled, Keys.tickEnabled) } }
     /// How long before the end of a phase the tick starts.
     @Published var tickSeconds: CountdownLength { didSet { set(tickSeconds.rawValue, Keys.tickSeconds) } }
+    /// Reserved for 1.1 (FR-24): stored, but no control or behaviour reads it yet.
     @Published var respectDoNotDisturb: Bool { didSet { set(respectDoNotDisturb, Keys.respectDoNotDisturb) } }
 
     // MARK: Pointer countdown

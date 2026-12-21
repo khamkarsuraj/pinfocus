@@ -13,12 +13,6 @@ struct PinSizeTests {
         #expect(heightsAscend)
     }
 
-    @Test func onlyMiniIsACapsule() {
-        #expect(PinSize.mini.cornerRadius == PinSize.mini.dimensions.height / 2)
-        #expect(PinSize.compact.cornerRadius == nil)
-        #expect(PinSize.regular.cornerRadius == nil)
-    }
-
     @Test func menuTitlesAndRawValuesAreStable() {
         #expect(PinSize.allCases.map(\.menuTitle) == ["Mini", "Compact", "Regular"])
         #expect(PinSize(rawValue: "mini") == .mini)

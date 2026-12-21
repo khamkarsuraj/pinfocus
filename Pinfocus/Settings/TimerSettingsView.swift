@@ -1,105 +1,66 @@
 import SwiftUI
 
-/// Settings › Timer (Screens › Settings — Timer; FR-1, FR-4). Durations apply to the next phase; the
-/// running phase keeps its end time (see `TimerEngine.configuration`).
+/// Settings › Timer (FR-1, FR-4). Durations apply to the next phase; the running phase keeps its end
+/// time (see `TimerEngine.configuration`).
 struct TimerSettingsView: View {
     static let minuteRange = 1...120
     static let roundRange = 1...12
 
     @EnvironmentObject private var settings: SettingsStore
 
-    /// "30 min focus, 5 min short break, 15 min long break, 4 rounds", from the store's defaults.
+    /// "Defaults: 30 · 5 · 15 min, 4 rounds", from the store's defaults.
     static var defaultsDescription: String {
         let lengths = SettingsStore.defaultTimerMinutes
-        return "\(lengths.focus) min focus, \(lengths.shortBreak) min short break, "
-            + "\(lengths.longBreak) min long break, \(lengths.rounds) rounds"
+        return "Defaults: \(lengths.focus) · \(lengths.shortBreak) · \(lengths.longBreak) min, \(lengths.rounds) rounds"
     }
 
     var body: some View {
-        Form {
-            Section {
-                MinuteStepper("Focus", value: $settings.focusMinutes)
-                MinuteStepper("Short break", value: $settings.shortBreakMinutes)
-                MinuteStepper("Long break", value: $settings.longBreakMinutes)
-                SettingsStepper(
-                    "Rounds before a long break",
+        CobaltPane(
+            title: "Set your rhythm.",
+            subtitle: "Lengths apply to the next phase. A running phase keeps its end time."
+        ) {
+            SettingsPinHero()
+        } rows: {
+            minuteRow("timer", "Focus", value: $settings.focusMinutes)
+            minuteRow("cup.and.saucer", "Short break", value: $settings.shortBreakMinutes)
+            minuteRow("moon", "Long break", value: $settings.longBreakMinutes)
+            CobaltRow(symbol: "arrow.triangle.2.circlepath", title: "Rounds before a long break") {
+                CobaltStepper(
+                    title: "Rounds before a long break",
                     value: $settings.roundsPerSet,
-                    in: Self.roundRange,
+                    range: Self.roundRange,
                     text: "\(settings.roundsPerSet)"
                 )
-            } footer: {
-                Text("Changes apply to the next phase. A running phase keeps its end time.")
             }
-            Section {
-                Toggle(isOn: $settings.autoStartNextPhase) {
-                    Text("Auto-start next phase")
-                    Text("Breaks and focus begin on their own when the previous one ends.")
-                }
-            }
-            Section {
-                LabeledContent {
-                    Button("Restore", action: settings.restoreTimerDefaults)
-                        .disabled(settings.timerIsAtDefaults)
-                        .accessibilityLabel("Restore the default lengths")
-                } label: {
-                    Text("Defaults")
-                    Text(Self.defaultsDescription)
-                }
+            CobaltToggleRow(
+                symbol: "play",
+                title: "Auto-start next phase",
+                subtitle: "Breaks and focus begin on their own.",
+                isOn: $settings.autoStartNextPhase
+            )
+        } footer: {
+            HStack {
+                Text(Self.defaultsDescription)
+                Spacer()
+                Button("Restore defaults", action: settings.restoreTimerDefaults)
+                    .buttonStyle(CobaltPillButtonStyle(height: 30))
+                    .disabled(settings.timerIsAtDefaults)
+                    .accessibilityLabel("Restore the default lengths")
             }
         }
-        .formStyle(.grouped)
-    }
-}
-
-/// A stepper for a minute count in `TimerSettingsView.minuteRange`, showing "25 min".
-private struct MinuteStepper: View {
-    let title: String
-    @Binding var value: Int
-
-    init(_ title: String, value: Binding<Int>) {
-        self.title = title
-        _value = value
     }
 
-    var body: some View {
-        SettingsStepper(
-            title,
-            value: $value,
-            in: TimerSettingsView.minuteRange,
-            text: "\(value) min",
-            spoken: "\(value) \(value == 1 ? "minute" : "minutes")"
-        )
-    }
-}
-
-/// Label on the left, the value and the stepper on the right, the way System Settings lays steppers out.
-/// VoiceOver reads the title as the stepper's label and `spoken` (default `text`) as its value, so an
-/// abbreviated "25 min" on screen is read as "25 minutes" (#28).
-struct SettingsStepper: View {
-    let title: String
-    @Binding var value: Int
-    let range: ClosedRange<Int>
-    let text: String
-    let spoken: String
-
-    init(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>, text: String, spoken: String? = nil) {
-        self.title = title
-        _value = value
-        self.range = range
-        self.text = text
-        self.spoken = spoken ?? text
-    }
-
-    var body: some View {
-        LabeledContent(title) {
-            HStack(spacing: 8) {
-                Text(text)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                Stepper(title, value: $value, in: range)
-                    .labelsHidden()
-                    .accessibilityValue(spoken)
-            }
+    /// A minute count in `minuteRange`, shown as "25 min" and read as "25 minutes" (#28).
+    private func minuteRow(_ symbol: String, _ title: String, value: Binding<Int>) -> some View {
+        let minutes = value.wrappedValue
+        return CobaltRow(symbol: symbol, title: title) {
+            CobaltStepper(
+                title: title,
+                value: value,
+                range: Self.minuteRange,
+                text: "\(minutes) min",
+                spoken: "\(minutes) \(minutes == 1 ? "minute" : "minutes")"
+            )
         }
     }
 }

@@ -1,9 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// The onboarding window's content (Screens › Onboarding, five pages at 620×440). One view per step,
-/// a shared footer with Back / Skip, the step dots and the forward button. Semantic colours only; the
-/// accent is the ring colour from Settings › Appearance (FR-17) so the flow matches the pins.
+/// The onboarding window's content, in Cobalt: five steps at 620×440 over the cobalt backdrop, each a
+/// heavy headline with its controls, then the step dots and a footer with Back / Skip on the left and
+/// the forward pill in the middle. It is dark whatever the system appearance. Buttons and values use
+/// Cobalt's accent; the pin sketched on the last step wears the ring colour from Settings › Appearance
+/// (FR-17) so it matches the pins.
 struct OnboardingView: View {
     static let size = NSSize(width: 620, height: 440)
 
@@ -15,16 +17,18 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            // The title bar is transparent and 38 pt tall; keep the content clear of the traffic lights.
-            Color.clear.frame(height: 38)
+        VStack(spacing: 14) {
+            // The title bar is transparent; keep the content clear of the traffic lights.
+            Color.clear.frame(height: 26)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            StepDots(step: flow.step)
             footer
         }
+        .padding(EdgeInsets(top: 0, leading: 22, bottom: 18, trailing: 22))
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .tint(Color(nsColor: settings.accentColor))
+        .background(CobaltBackground())
+        .environment(\.colorScheme, .dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: flow.step)
     }
 
@@ -43,30 +47,26 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 if flow.canGoBack {
                     Button(OnboardingCopy.back, action: flow.goBack)
-                        .buttonStyle(.bordered)
                 }
                 if flow.canSkip {
                     Button(OnboardingCopy.skip, action: flow.skip)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .help(OnboardingCopy.skipHint)
                         .accessibilityHint(OnboardingCopy.skipHint)
                 }
             }
-            .frame(width: 150, alignment: .leading)
+            .buttonStyle(CobaltGhostButtonStyle())
+            .frame(width: 140, alignment: .leading)
 
             Spacer()
-            StepDots(step: flow.step)
-            Spacer()
-
             Button(forwardTitle, action: flow.goForward)
-                .buttonStyle(.borderedProminent)
-                .frame(width: 150, alignment: .trailing)
+                .buttonStyle(CobaltPrimaryButtonStyle())
+            Spacer()
+
+            Color.clear.frame(width: 140, height: 1)
         }
-        .controlSize(.large)
-        .padding(EdgeInsets(top: 16, leading: 20, bottom: 20, trailing: 20))
     }
 
     /// Continue on the first three steps, "Use these" on the result, "Start first focus" at the end.
@@ -79,16 +79,16 @@ struct OnboardingView: View {
     }
 }
 
-/// Five 7 pt dots, the current one in the accent. Read to VoiceOver as "Step 2 of 5".
+/// Five dots above the footer, the current one a white dash. Read to VoiceOver as "Step 2 of 5".
 private struct StepDots: View {
     let step: OnboardingStep
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             ForEach(OnboardingStep.allCases, id: \.rawValue) { candidate in
-                Circle()
-                    .fill(candidate == step ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.18)))
-                    .frame(width: 7, height: 7)
+                Capsule()
+                    .fill(.white.opacity(candidate == step ? 1 : 0.35))
+                    .frame(width: candidate == step ? 18 : 6, height: 6)
             }
         }
         // Read as one piece of static text ("Step 2 of 5"), not an unknown element (#28).
@@ -96,16 +96,34 @@ private struct StepDots: View {
     }
 }
 
-/// The step's heading: 22 pt bold, marked as a header so VoiceOver users can jump to it.
+/// The step's heading: 24 pt heavy, marked as a header so VoiceOver users can jump to it.
 struct StepTitle: View {
     let text: String
-    var size: CGFloat = 22
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .bold))
+            .font(Cobalt.headline(24))
+            .kerning(-0.5)
+            .foregroundStyle(Cobalt.text)
             .multilineTextAlignment(.center)
+            .frame(maxWidth: 480)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The grey line under a heading.
+struct StepBody: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13))
+            .lineSpacing(3)
+            .foregroundStyle(Cobalt.secondaryText)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 440)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -113,21 +131,19 @@ struct StepTitle: View {
 
 private struct WelcomeStep: View {
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 96, height: 96)
+                .shadow(color: Color(cobaltHex: 0x04083C).opacity(0.5), radius: 20, y: 16)
+                .modifier(CobaltFloat())
                 .accessibilityHidden(true)
-            StepTitle(text: OnboardingCopy.welcomeTitle, size: 26)
-            Text(OnboardingCopy.welcomeBody)
-                .font(.system(size: 14))
-                .lineSpacing(3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 400)
+            VStack(spacing: 6) {
+                StepTitle(text: OnboardingCopy.welcomeTitle)
+                StepBody(text: OnboardingCopy.welcomeBody)
+            }
         }
-        .padding(.horizontal, 60)
     }
 }
 
@@ -137,60 +153,52 @@ private struct PhoneCheckStep: View {
     @Binding var selection: PhonePickupOption
 
     var body: some View {
-        VStack(spacing: 22) {
-            VStack(spacing: 8) {
+        VStack(spacing: 24) {
+            VStack(spacing: 6) {
                 StepTitle(text: OnboardingCopy.phoneCheckTitle)
-                Text(OnboardingCopy.phoneCheckSubtitle)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                StepBody(text: OnboardingCopy.phoneCheckSubtitle)
             }
             HStack(spacing: 10) {
                 ForEach(PhonePickupOption.allCases) { option in
                     PickupCard(option: option, isSelected: option == selection) { selection = option }
                 }
             }
-            .frame(maxWidth: 460)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(OnboardingCopy.phoneCheckGroupLabel)
         }
-        .padding(.horizontal, 60)
     }
 }
 
-/// One of the four answer cards: the range large, the hint small, a 2 pt accent border when selected.
+/// One of the four answer cards: the range large, the hint small. The chosen card is white with cobalt
+/// text; the others are glass that brightens under the pointer.
 private struct PickupCard: View {
     let option: PhonePickupOption
     let isSelected: Bool
     let select: () -> Void
 
-    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var isHovering = false
 
     var body: some View {
         Button(action: select) {
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 Text(option.rangeText)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(Cobalt.headline(26))
+                    .foregroundStyle(isSelected ? Cobalt.deepCobalt : Cobalt.text)
                 Text(option.hint)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Cobalt.deepCobalt : Cobalt.secondaryText)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 64)
-            .background(Color(nsColor: .controlBackgroundColor), in: shape)
-            .overlay(shape.strokeBorder(borderStyle, lineWidth: isSelected ? 2 : 1))
+            .frame(width: 112, height: 84)
+            .modifier(CardSurface(isSelected: isSelected, isHovering: isHovering, shape: shape))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
         .accessibilityLabel(option.spoken)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 10, style: .continuous) }
-
-    private var borderStyle: AnyShapeStyle {
-        if isSelected { return AnyShapeStyle(.tint) }
-        return AnyShapeStyle(.primary.opacity(contrast == .increased ? 0.5 : 0.12))
-    }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18, style: .continuous) }
 }
 
 // MARK: - Step 3
@@ -217,12 +225,11 @@ private struct PhoneTimeStep: View {
                 spoken: { "\($0) hours" }
             )
         }
-        .padding(.horizontal, 70)
     }
 }
 
 /// Question on the left, the value in the accent on the right, a whole-number slider below with its
-/// ends labelled (Screens › Onboarding — Phone time and work hours).
+/// ends labelled.
 private struct LabelledSlider: View {
     let question: String
     @Binding var value: Int
@@ -234,15 +241,17 @@ private struct LabelledSlider: View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(question)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Cobalt.text)
                 Spacer()
                 Text(short(value))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Cobalt.headline(15))
                     .monospacedDigit()
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Cobalt.accent)
                     .accessibilityHidden(true)
             }
             Slider(value: sliderValue, in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
+                .tint(.white)
                 .accessibilityLabel(question)
                 .accessibilityValue(spoken(value))
             HStack {
@@ -251,12 +260,30 @@ private struct LabelledSlider: View {
                 Text(short(range.upperBound))
             }
             .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Cobalt.secondaryText)
             .accessibilityHidden(true)
         }
+        .frame(width: 440)
     }
 
     private var sliderValue: Binding<Double> {
         Binding(get: { Double(value) }, set: { value = Int($0.rounded()) })
+    }
+}
+
+/// White when chosen, glass otherwise.
+private struct CardSurface: ViewModifier {
+    let isSelected: Bool
+    let isHovering: Bool
+    let shape: RoundedRectangle
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        if isSelected {
+            content.background(Color.white, in: shape)
+        } else {
+            content.cobaltGlass(in: shape, fill: isHovering ? 0.12 : 0.08, border: contrast == .increased ? 0.5 : 0.14, interactive: true)
+        }
     }
 }

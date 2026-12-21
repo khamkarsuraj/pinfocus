@@ -22,8 +22,8 @@ xcodebuild -project Pinfocus.xcodeproj -scheme Pinfocus -destination 'platform=m
 On launch the app shows a chip in the menu bar and a floating pin on every display. With “All
 displays” off there is one pin, on the menu bar display until you drag it to another one. Click the chip for the popover; right-click it for a
 minimal menu. “Menu bar only” in Settings › General hides the pins and the Dock icon. There is no
-main window; pins and the menu bar chip are the UI. Settings has General, Timer, Pins, Appearance,
-Sounds and About tabs; every change applies live.
+main window; pins and the menu bar chip are the UI. Settings has General, Timer, Sounds, Pins,
+Appearance and About tabs; every change applies live.
 
 ### Direct-download build
 
@@ -83,6 +83,7 @@ Tests use Swift Testing and live in `PinfocusTests`. The timer tests drive a `Ma
 | `Pinfocus/App` | `PinfocusApp` (SwiftUI lifecycle) and `AppDelegate` (owns every controller) |
 | `Pinfocus/Timer` | `TimerEngine`, the single source of truth, plus its clock and tick source |
 | `Pinfocus/Settings` | `SettingsStore`, `UserDefaults`-backed with registered defaults, and the Settings window |
+| `Pinfocus/Cobalt` | The shared Cobalt look: theme colours and fonts, the backdrop, glass surfaces, Settings rows, and the toggle, stepper, segmented and button styles |
 | `Pinfocus/Pins` | Floating pin panels, one per display, with the right-click menu |
 | `Pinfocus/MenuBar` | Status item chip (a template image, so it matches the menu bar), the popover and the fallback menu |
 | `Pinfocus/Pointer` | The countdown bubble that follows the pointer through the last 5 or 10 seconds of a phase |
