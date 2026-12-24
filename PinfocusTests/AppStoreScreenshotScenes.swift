@@ -88,9 +88,10 @@ struct DisplayFrame<Content: View>: View {
     }
 }
 
-/// A desktop picture: soft colour fields for the glass to pick up.
+/// A desktop picture: soft colour fields for the glass to pick up. `daylight` is the pale one, for the
+/// pin in its light appearance.
 struct Wallpaper: View {
-    enum Palette { case aurora, ember }
+    enum Palette { case aurora, ember, daylight }
     let palette: Palette
 
     var body: some View {
@@ -109,6 +110,12 @@ struct Wallpaper: View {
                     blob(0xFF6B4A, x: 0.15, y: 0.20, radius: 0.60, side: side)
                     blob(0xFFB347, x: 0.90, y: 0.90, radius: 0.55, side: side)
                     blob(0xC0398F, x: 0.80, y: 0.10, radius: 0.50, side: side)
+                case .daylight:
+                    Color(cobaltHex: 0xCFDDFF)
+                    blob(0x8FB0FF, x: 0.15, y: 0.20, radius: 0.60, side: side)
+                    blob(0xC9B8FF, x: 0.85, y: 0.15, radius: 0.50, side: side)
+                    blob(0x8FE3FF, x: 0.70, y: 0.95, radius: 0.55, side: side)
+                    blob(0xFFC2A8, x: 0.05, y: 1.00, radius: 0.40, side: side)
                 }
             }
         }
@@ -223,44 +230,122 @@ struct CodeWindow: View {
     }
 }
 
-/// The top of a desktop: the menu bar with the chip (as the running status item) on the right.
+/// The top of a desktop: the menu bar with the chip (as the running status item) on the right. The chip's
+/// frame is published through `ChipAnchorKey`, so a popover can hang from it.
 struct MenuBarStrip: View {
+    static let height: CGFloat = 26
+
+    @ObservedObject var engine: TimerEngine
+    /// Off for a narrow display: only the app name stays on the left, so the right end is never cut.
+    var showsMenus = true
+
+    var body: some View {
+        HStack(spacing: 18) {
+            Image(systemName: "apple.logo").font(.system(size: 14))
+            Text("Finder").bold()
+            if showsMenus {
+                Text("File"); Text("Edit"); Text("View"); Text("Go")
+            }
+            Spacer()
+            MenuBarStatusItems(engine: engine)
+        }
+        .modifier(MenuBarChrome())
+    }
+}
+
+/// The right end of the menu bar: the chip, Wi-Fi, battery and the clock.
+struct MenuBarStatusItems: View {
     @ObservedObject var engine: TimerEngine
 
     var body: some View {
         let content = ChipContent.make(phase: engine.phase, state: engine.state, remaining: engine.remaining())
         HStack(spacing: 18) {
-            Image(systemName: "apple.logo").font(.system(size: 14))
-            Text("Finder").bold()
-            Text("File"); Text("Edit"); Text("View"); Text("Go")
-            Spacer()
-            Image(nsImage: ChipImage.make(content)).renderingMode(.template)
+            Image(nsImage: ChipImage.make(content))
+                .renderingMode(.template)
+                .anchorPreference(key: ChipAnchorKey.self, value: .bounds) { $0 }
             Image(systemName: "wifi")
             Image(systemName: "battery.75percent")
             Text("Mon 9:41")
         }
-        .font(.system(size: 13))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 16)
-        .frame(height: 26)
-        .background(.ultraThinMaterial)
-        .environment(\.colorScheme, .dark)
     }
 }
 
-/// A popover body with the arrow pointing up at the chip: the popover's night tint over a blur of the desktop.
+/// The menu bar's text style, height and translucent bar.
+struct MenuBarChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 13))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(height: MenuBarStrip.height)
+            .background(.ultraThinMaterial)
+            .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Where the chip sits in a `MenuBarStrip`, for the ancestor that places the popover under it.
+struct ChipAnchorKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// A popover body: the popover's night tint over a blur of the desktop. `arrowX` adds the arrow pointing up
+/// at the chip, that far from the card's centre line.
 struct PopoverCard<Content: View>: View {
+    var arrowX: CGFloat?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = PopoverShape(cornerRadius: 14, arrowX: arrowX)
         content()
+            .padding(.top, arrowX == nil ? 0 : PopoverShape.arrowHeight)
             .background(Color(nsColor: PopoverView.tint))
             .background(.ultraThinMaterial)
             .clipShape(shape)
             .overlay(shape.strokeBorder(.white.opacity(0.14)))
             .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
             .environment(\.colorScheme, .dark)
+    }
+}
+
+/// A rounded rectangle with, when `arrowX` is set, an arrow on its top edge that far from the centre, drawn
+/// as one outline so the border runs round the arrow too.
+nonisolated struct PopoverShape: InsettableShape {
+    static let arrowHeight: CGFloat = 10
+    static let arrowWidth: CGFloat = 22
+
+    let cornerRadius: CGFloat
+    let arrowX: CGFloat?
+    var insetAmount: CGFloat = 0
+
+    func inset(by amount: CGFloat) -> PopoverShape {
+        var shape = self
+        shape.insetAmount += amount
+        return shape
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let rect = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard let arrowX else {
+            return RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).path(in: rect)
+        }
+        let body = CGRect(x: rect.minX, y: rect.minY + Self.arrowHeight, width: rect.width, height: rect.height - Self.arrowHeight)
+        let radius = cornerRadius
+        let tipX = rect.midX + arrowX
+        var path = Path()
+        path.move(to: CGPoint(x: body.minX + radius, y: body.minY))
+        path.addLine(to: CGPoint(x: tipX - Self.arrowWidth / 2, y: body.minY))
+        path.addLine(to: CGPoint(x: tipX, y: rect.minY))
+        path.addLine(to: CGPoint(x: tipX + Self.arrowWidth / 2, y: body.minY))
+        path.addArc(tangent1End: CGPoint(x: body.maxX, y: body.minY), tangent2End: CGPoint(x: body.maxX, y: body.maxY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: body.maxX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.maxY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: body.minX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.minY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: body.minX, y: body.minY), tangent2End: CGPoint(x: body.maxX, y: body.minY), radius: radius)
+        path.closeSubpath()
+        return path
     }
 }
 
