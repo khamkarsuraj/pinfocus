@@ -9,7 +9,8 @@ import Testing
 /// value lands in the sandboxed test host's temporary directory. `Tools/appstore_screenshots.sh` runs it
 /// and copies the files out. Each frame is shown in a real window on a Retina display (behind everything
 /// else) and captured from the window server, so Liquid Glass and materials render as they do in the app.
-/// The PNGs are opaque sRGB, as App Store Connect requires. The scenes live in `AppStoreScreenshotScenes.swift`.
+/// The PNGs are opaque sRGB, as App Store Connect requires. The scenes live in `AppStoreScreenshotScenes.swift`
+/// and the capture in `WindowCapture.swift`, which `SiteScreenshotTests` shares.
 @MainActor
 struct AppStoreScreenshotTests {
     nonisolated static let directory = ProcessInfo.processInfo.environment["PINFOCUS_SCREENSHOT_DIR"]
@@ -69,7 +70,7 @@ struct AppStoreScreenshotTests {
 
         for frame in [pinOverFullScreen, chipAndPopover, twoDisplays, settingsSounds, onboardingResult] {
             let url = outputDirectory.appendingPathComponent("\(frame.name).png")
-            try Self.capture(frame.view, appearance: frame.appearance, to: url)
+            try WindowCapture.capture(frame.view, canvas: Self.canvas, appearance: frame.appearance, to: url)
         }
     }
 
@@ -176,60 +177,5 @@ struct AppStoreScreenshotTests {
         let flow = OnboardingFlow(settings: Self.makeSettings())
         while flow.step < .result { flow.goForward() }
         return flow
-    }
-
-    // MARK: - Capture
-
-    /// Shows `view` at 1440×900 pt in a borderless window behind everything else on a Retina display, captures
-    /// that window alone at 2× and writes an opaque 2880×1800 sRGB PNG.
-    private static func capture<V: View>(_ view: V, appearance: NSAppearance.Name, to url: URL) throws {
-        let screen = try #require(
-            NSScreen.screens.first { $0.backingScaleFactor == 2 && $0.frame.width >= canvas.width && $0.frame.height >= canvas.height },
-            "The screenshots need a Retina display of at least 1440×900 pt."
-        )
-        let origin = CGPoint(x: screen.frame.midX - canvas.width / 2, y: screen.frame.minY)
-        let window = NSWindow(contentRect: NSRect(origin: origin, size: canvas), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: appearance)
-        window.isReleasedWhenClosed = false
-        window.isOpaque = true
-        window.backgroundColor = .black
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.collectionBehavior = [.stationary, .ignoresCycle]
-        window.contentView = NSHostingView(rootView: view.frame(width: canvas.width, height: canvas.height))
-        window.orderBack(nil)
-        defer {
-            window.orderOut(nil)
-            window.contentView = nil
-        }
-        RunLoop.current.run(until: Date().addingTimeInterval(1.5))  // glass and materials settle
-
-        // `CGWindowListCreateImage` is unavailable to Swift; an app may still capture its own window with it,
-        // and "including window" alone needs no Screen Recording permission.
-        typealias CreateImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
-        let createImage = unsafeBitCast(symbol, to: CreateImage.self)
-        let includingWindow: UInt32 = 1 << 3
-        let boundsIgnoreFramingAndBestResolution: UInt32 = 1 | 8
-        let captured = try #require(
-            createImage(.null, includingWindow, UInt32(window.windowNumber), boundsIgnoreFramingAndBestResolution)?.takeRetainedValue()
-        )
-        let width = Int(canvas.width) * 2, height = Int(canvas.height) * 2
-        #expect(captured.width == width && captured.height == height)
-
-        let context = try #require(CGContext(
-            data: nil,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ))
-        context.interpolationQuality = .high
-        context.draw(captured, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let rep = NSBitmapImageRep(cgImage: try #require(context.makeImage()))
-        rep.size = canvas
-        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
     }
 }
