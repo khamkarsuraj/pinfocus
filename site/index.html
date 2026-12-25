@@ -3,46 +3,525 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pinfocus</title>
-  <meta name="description" content="A Pomodoro timer for macOS that stays in view: a floating pin and a menu bar chip, visible over full-screen apps, never stealing focus.">
+  <title>Pinfocus: a Pomodoro timer for macOS that stays in view</title>
+  <meta name="description" content="Pinfocus is a free, open-source Pomodoro timer for macOS. A floating pin shows the time left over every app, full-screen apps included, and never steals focus. No account, no tracking.">
   <meta name="color-scheme" content="light dark">
-  <style>
-    :root { --bg: #f5f5f7; --fg: #1d1d1f; --muted: #6e6e73; --accent: #ff6a3d; --card: #ffffff; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f5f5f7; --muted: #a1a1a6; --card: #1c1c1f; } }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
-    main { max-width: 640px; margin: 0 auto; padding: 72px 16px 64px; }
-    h1 { font-size: 40px; letter-spacing: -0.02em; margin: 0 0 8px; }
-    h2 { font-size: 22px; margin: 40px 0 8px; }
-    p { margin: 0 0 16px; }
-    .tagline { font-size: 21px; color: var(--muted); margin-bottom: 32px; }
-    .pin { display: inline-flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 12px 18px; box-shadow: 0 8px 30px rgba(0,0,0,.12); margin-bottom: 32px; }
-    .ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(var(--accent) 0 38%, rgba(128,128,128,.18) 38% 100%); -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
-    .time { font: 600 26px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -0.5px; }
-    .sub { font-size: 11px; color: var(--muted); }
-    ul { padding-left: 20px; } li { margin-bottom: 6px; }
-    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
-    footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
-  </style>
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F8FF">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A2E">
+  <link rel="canonical" href="https://khamkarsuraj.github.io/pinfocus/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pinfocus: a timer that stays in view">
+  <meta property="og:description" content="A free, open-source Pomodoro timer for macOS. A floating pin over every app, a chip in the menu bar, no account, no tracking.">
+  <meta property="og:url" content="https://khamkarsuraj.github.io/pinfocus/">
+  <meta property="og:image" content="https://khamkarsuraj.github.io/pinfocus/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://khamkarsuraj.github.io/pinfocus/assets/og.png">
+  <link rel="stylesheet" href="site.css">
+  <script>document.documentElement.classList.add("js");</script>
+  <script src="site.js" defer></script>
 </head>
-<body>
-<main>
-  <h1>Pinfocus</h1>
-  <p class="tagline">A Pomodoro timer for your Mac that stays in view.</p>
-  <div class="pin" aria-hidden="true"><div class="ring"></div><div><div class="time">15:27</div><div class="sub">Focus · Round 2 of 4</div></div></div>
-  <p>A small floating pin shows the time left in your focus or break over every app, full-screen ones included, and never steals focus from what you are doing. A chip in the menu bar shows the same time, with a popover for start, pause and skip.</p>
-  <ul>
-    <li>One pin per display, placed where you left it; pins return after sleep and display changes.</li>
-    <li>Three gentle sounds and a soft tick for the last ten seconds, or silence.</li>
-    <li>Your own focus, break and round lengths; 30/5/15 with four rounds is the default.</li>
-    <li>Light and dark, Reduce Motion, Increase Contrast, Reduce Transparency and VoiceOver all respected.</li>
-    <li>No account, no tracking, no network. Open source under the MIT license.</li>
-  </ul>
-  <h2>Get it</h2>
-  <p><a href="https://github.com/khamkarsuraj/pinfocus/releases/latest/download/Pinfocus.dmg">Download Pinfocus</a> (DMG, notarized; it checks for updates once a day), or build it from <a href="https://github.com/khamkarsuraj/pinfocus">the source</a> with Xcode 26. Pinfocus 1.0 is also heading to the Mac App Store. macOS 13 Ventura or later, Apple silicon and Intel.</p>
-  <h2>Support</h2>
-  <p>Questions and bug reports: <a href="https://github.com/khamkarsuraj/pinfocus/issues">GitHub issues</a>.</p>
-  <footer><a href="privacy/">Privacy policy</a> · © 2026 Suraj Khamkar</footer>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="nav__brand" href="#top" aria-label="Pinfocus, back to top">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1F33E0"/>
+            <stop offset="1" stop-color="#3D7BFF"/>
+          </linearGradient>
+        </defs>
+        <rect width="1024" height="1024" rx="232" fill="url(#logo-g)"/>
+        <path fill="#fff" fill-opacity=".28" fill-rule="evenodd" d="M 110.60 512.00 A 401.40 401.40 0 1 0 913.40 512.00 A 401.40 401.40 0 1 0 110.60 512.00 Z M 202.56 512.00 A 309.44 309.44 0 1 0 821.44 512.00 A 309.44 309.44 0 1 0 202.56 512.00 Z"/>
+        <path fill="#fff" d="M 512.00 110.60 A 401.40 401.40 0 1 1 110.60 512.00 A 45.98 45.98 0 0 1 202.56 512.00 A 309.44 309.44 0 1 0 512.00 202.56 A 45.98 45.98 0 0 1 512.00 110.60 Z"/>
+        <circle fill="#fff" cx="512" cy="512" r="121.79"/>
+      </svg>
+      <span>Pinfocus</span>
+    </a>
+    <ul class="nav__links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#screens">Screens</a></li>
+      <li><a href="#settings">Settings</a></li>
+      <li><a href="#download">Download</a></li>
+    </ul>
+    <a class="btn btn--primary btn--small" href="https://github.com/khamkarsuraj/pinfocus/releases/latest/download/Pinfocus.dmg">Download for Mac</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container">
+      <span class="eyebrow">Pomodoro timer for macOS</span>
+      <h1 id="hero-title">A timer that stays in view.</h1>
+      <p class="lead">A small floating pin shows the time left over every app, full-screen apps included, and never steals focus.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="https://github.com/khamkarsuraj/pinfocus/releases/latest/download/Pinfocus.dmg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
+          Download for Mac
+        </a>
+        <a class="btn btn--secondary" href="https://github.com/khamkarsuraj/pinfocus">View on GitHub</a>
+      </div>
+      <p class="hero__meta">macOS 13 or later · Apple silicon and Intel · Free · Open source</p>
+      <div class="hero__device device device--macbook">
+        <div class="device__lid">
+          <div class="device__screen">
+            <img src="assets/screens/hero-pin-fullscreen.webp" width="1440" height="900" alt="A full-screen writing app with the Pinfocus pin in the top-right corner showing 15:27, Focus, round 1 of 4" fetchpriority="high" decoding="async">
+          </div>
+          <div class="device__notch"></div>
+        </div>
+        <div class="device__base"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section class="section section--tight" id="features" aria-labelledby="features-title">
+    <div class="container">
+      <h2 class="visually-hidden" id="features-title">Why Pinfocus</h2>
+      <ul class="why reveal" role="list">
+        <li class="why__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v4M8 3h8l-1 7 3 3H6l3-3-1-7Z"/></svg>
+          <h3>Never steals focus</h3>
+          <p>Clicking the pin does not switch apps. The controls appear only when you hover.</p>
+        </li>
+        <li class="why__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <h3>Over full-screen apps</h3>
+          <p>The pin sits over whatever you are working in, full-screen apps included.</p>
+        </li>
+        <li class="why__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="13" height="9" rx="1.5"/><path d="M15 9h5.5a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H10A1.5 1.5 0 0 1 8.5 17v-3"/></svg>
+          <h3>One pin per display</h3>
+          <p>Each display gets its own pin, placed where you left it. Or keep a single pin.</p>
+        </li>
+        <li class="why__item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 7.9 8 9 4.6-1.1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <h3>No account, no tracking</h3>
+          <p>Nothing leaves your Mac. The source is open under the MIT license.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Menu bar -->
+  <section class="section" id="menubar" aria-labelledby="menubar-title">
+    <div class="container split">
+      <div class="section__head reveal">
+        <span class="eyebrow">Menu bar</span>
+        <h2 id="menubar-title">Or keep it in the menu bar.</h2>
+        <p class="lead">A chip in the menu bar shows the same time, so the pin is optional. Click the chip for the popover: start, pause, skip, show or hide the pins, and open Settings. Prefer a bare menu bar? Turn on Menu bar only and the pins and the Dock icon go away.</p>
+      </div>
+      <div class="split__device device device--imac reveal">
+        <div class="device__body">
+          <div class="device__screen">
+            <img src="assets/screens/chip-popover.webp" width="1440" height="810" alt="The Pinfocus chip in the macOS menu bar with its popover open: Focus, 15:27, Pause, restart and skip buttons, Show pins and All displays toggles, Settings and Quit" loading="lazy" decoding="async">
+          </div>
+          <div class="device__chin"></div>
+        </div>
+        <div class="device__neck"></div>
+        <div class="device__foot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Every display -->
+  <section class="section" id="displays" aria-labelledby="displays-title">
+    <div class="container">
+      <div class="section__head section__head--center reveal">
+        <span class="eyebrow">Every display</span>
+        <h2 id="displays-title">One pin on every display.</h2>
+        <p class="lead">Each display keeps its own pin, right where you left it. Pins come back after sleep, after a display is unplugged and plugged in again, and after switching Spaces.</p>
+      </div>
+      <div class="displays reveal">
+        <div class="displays__imac device device--imac">
+          <div class="device__body">
+            <div class="device__screen">
+              <img src="assets/screens/desk-code.webp" width="1440" height="810" alt="An iMac desktop with a code editor window and the Regular Pinfocus pin running in the top-right corner" loading="lazy" decoding="async">
+            </div>
+            <div class="device__chin"></div>
+          </div>
+          <div class="device__neck"></div>
+          <div class="device__foot"></div>
+        </div>
+        <div class="displays__macbook device device--macbook">
+          <div class="device__lid">
+            <div class="device__screen">
+              <img src="assets/screens/display-second.webp" width="1440" height="900" alt="A second display with the Compact Pinfocus pin in the top-right corner showing the same time" loading="lazy" decoding="async">
+            </div>
+            <div class="device__notch"></div>
+          </div>
+          <div class="device__base"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pins -->
+  <section class="section" id="screens" aria-labelledby="screens-title">
+    <div class="container">
+      <div class="section__head section__head--center reveal">
+        <span class="eyebrow">Pins</span>
+        <h2 id="screens-title">Three sizes, light and dark.</h2>
+        <p class="lead">Mini, Compact or Regular, 40 to 100 percent opacity, in the light or dark appearance. The ring fills as the phase runs.</p>
+      </div>
+      <ul class="pins reveal" role="list">
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pin-regular-light.webp" width="1440" height="900" alt="A MacBook display with the Regular pin in the light appearance: ring, time and the round" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Regular, light</strong><span>Ring, time and round. Controls appear on hover.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pin-regular-dark.webp" width="1440" height="900" alt="A MacBook display with the Regular pin in the dark appearance over a colourful wallpaper" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Regular, dark</strong><span>Dark glass that stays readable over any wallpaper.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pin-compact.webp" width="1440" height="900" alt="A MacBook display with the Compact pin: a small ring beside the time" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Compact</strong><span>Time and ring.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pin-mini.webp" width="1440" height="900" alt="A MacBook display with the Mini pin: just the time" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Mini</strong><span>Just the time.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pin-paused.webp" width="1440" height="900" alt="A MacBook display with the Regular pin while the timer is paused" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Paused</strong><span>Resume from the pin, the popover or the chip's menu.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/tile-pointer-countdown.webp" width="1440" height="900" alt="A MacBook display with a small countdown bubble showing Break in 3 beside the mouse pointer" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+          <p class="device-caption"><strong>Pointer countdown</strong><span>The last 5 or 10 seconds before a break starts or ends, on any screen.</span></p>
+        </li>
+        <li class="pins__item">
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/tile-chip.webp" width="1440" height="810" alt="An iMac display with the menu bar and the Pinfocus chip showing 15:27" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+          <p class="device-caption"><strong>Menu bar chip</strong><span>Monochrome, so it matches the menu bar.</span></p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Settings explorer -->
+  <section class="section" id="settings" aria-labelledby="settings-title">
+    <div class="container">
+      <div class="section__head section__head--center reveal">
+        <span class="eyebrow">Settings</span>
+        <h2 id="settings-title">Every setting, one window.</h2>
+        <p class="lead">Six panes behind a pill tab bar. Every change applies live, and Timer, Pins and Appearance open with a live pin.</p>
+      </div>
+      <div class="explorer reveal" data-tabs>
+        <div class="tabs" role="tablist" aria-label="Settings panes">
+          <button class="tab" role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true" tabindex="0" type="button">General</button>
+          <button class="tab" role="tab" id="tab-timer" aria-controls="panel-timer" aria-selected="false" tabindex="-1" type="button">Timer</button>
+          <button class="tab" role="tab" id="tab-sounds" aria-controls="panel-sounds" aria-selected="false" tabindex="-1" type="button">Sounds</button>
+          <button class="tab" role="tab" id="tab-pins" aria-controls="panel-pins" aria-selected="false" tabindex="-1" type="button">Pins</button>
+          <button class="tab" role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="false" tabindex="-1" type="button">Appearance</button>
+          <button class="tab" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1" type="button">About</button>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general" tabindex="0">
+          <p class="panel__text"><strong>How Pinfocus runs.</strong> Launch at login, Menu bar only, and whether to show the Dock icon.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-general.webp" width="1440" height="900" alt="Settings, General pane: Launch at login, Menu bar only and Show Dock icon rows over a blue desktop" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-timer" aria-labelledby="tab-timer" tabindex="0" hidden>
+          <p class="panel__text"><strong>Set your rhythm.</strong> Focus, short break, long break and the rounds before a long break. 30, 5 and 15 minutes with four rounds is the default, one click away to restore.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-timer.webp" width="1440" height="900" alt="Settings, Timer pane: focus, short break, long break and rounds with round minus and plus buttons" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-sounds" aria-labelledby="tab-sounds" tabindex="0" hidden>
+          <p class="panel__text"><strong>Hear the change.</strong> A bell, a chime or a singing bowl when focus or a break ends, a volume of its own, a gentle tick for the last seconds and the countdown beside the pointer.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-sounds.webp" width="1440" height="900" alt="Settings, Sounds pane: Focus ends, Break ends, Volume, Mute, Gentle tick and Countdown beside the pointer" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-pins" aria-labelledby="tab-pins" tabindex="0" hidden>
+          <p class="panel__text"><strong>Where your timer lives.</strong> Size, see-through and which screens show a pin. One pin per screen, all mirroring the same timer.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-pins.webp" width="1440" height="900" alt="Settings, Pins pane: a live pin preview, size, opacity and Show on all displays" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance" tabindex="0" hidden>
+          <p class="panel__text"><strong>Pick your colour.</strong> Light or dark, six theme swatches or a custom colour for the ring and controls. The menu bar chip stays monochrome.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-appearance.webp" width="1440" height="900" alt="Settings, Appearance pane: light or dark, six theme swatches and a custom colour well" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" tabindex="0" hidden>
+          <p class="panel__text"><strong>Version and updates.</strong> The daily update check, and a way back into the onboarding questions with your previous answers.</p>
+          <div class="device device--macbook">
+            <div class="device__lid">
+              <div class="device__screen"><img src="assets/screens/settings-about.webp" width="1440" height="900" alt="Settings, About pane: version, software updates and a button to redo onboarding" loading="lazy" decoding="async"></div>
+              <div class="device__notch"></div>
+            </div>
+            <div class="device__base"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Onboarding -->
+  <section class="section" id="onboarding" aria-labelledby="onboarding-title">
+    <div class="container">
+      <div class="section__head section__head--center reveal">
+        <span class="eyebrow">First launch</span>
+        <h2 id="onboarding-title">A short start.</h2>
+        <p class="lead">Three questions about how often you reach for your phone, how much of your working day that adds up to, and lengths to start with. Skip it if you like.</p>
+      </div>
+      <div class="explorer reveal" data-tabs>
+        <div class="tabs" role="tablist" aria-label="Onboarding steps">
+          <button class="tab" role="tab" id="step-1" aria-controls="panel-step-1" aria-selected="true" tabindex="0" type="button"><span class="tab__num">1</span>Welcome</button>
+          <button class="tab" role="tab" id="step-2" aria-controls="panel-step-2" aria-selected="false" tabindex="-1" type="button"><span class="tab__num">2</span>Pickups</button>
+          <button class="tab" role="tab" id="step-3" aria-controls="panel-step-3" aria-selected="false" tabindex="-1" type="button"><span class="tab__num">3</span>Phone time</button>
+          <button class="tab" role="tab" id="step-4" aria-controls="panel-step-4" aria-selected="false" tabindex="-1" type="button"><span class="tab__num">4</span>Result</button>
+          <button class="tab" role="tab" id="step-5" aria-controls="panel-step-5" aria-selected="false" tabindex="-1" type="button"><span class="tab__num">5</span>Place the pin</button>
+        </div>
+
+        <div class="panel panel--imac" role="tabpanel" id="panel-step-1" aria-labelledby="step-1" tabindex="0">
+          <p class="panel__text"><strong>Welcome to Pinfocus.</strong> A Pomodoro timer that stays on your screen as a small pin or a chip in the menu bar. Skip keeps the standard 30, 5 and 15 minute lengths.</p>
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/onboarding-1.webp" width="1440" height="810" alt="Onboarding step 1 of 5, Welcome to Pinfocus, with Skip and Continue buttons" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+        </div>
+
+        <div class="panel panel--imac" role="tabpanel" id="panel-step-2" aria-labelledby="step-2" tabindex="0" hidden>
+          <p class="panel__text"><strong>How many times an hour do you pick up your phone?</strong> A rough guess is fine. This stays on your Mac.</p>
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/onboarding-2.webp" width="1440" height="810" alt="Onboarding step 2 of 5, how many times an hour do you pick up your phone, with four choices" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+        </div>
+
+        <div class="panel panel--imac" role="tabpanel" id="panel-step-3" aria-labelledby="step-3" tabindex="0" hidden>
+          <p class="panel__text"><strong>Two more quick ones.</strong> About how long is each check, and how many hours do you work a day?</p>
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/onboarding-3.webp" width="1440" height="810" alt="Onboarding step 3 of 5, how long each check is and how many hours you work a day" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+        </div>
+
+        <div class="panel panel--imac" role="tabpanel" id="panel-step-4" aria-labelledby="step-4" tabindex="0" hidden>
+          <p class="panel__text"><strong>See where the hours go.</strong> The estimate for a day and a week, and a rhythm that fits it. More phone pickups mean a shorter focus, so each round feels within reach.</p>
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/onboarding-4.webp" width="1440" height="810" alt="Onboarding step 4 of 5, the phone-time estimate with suggested focus, short break and long break lengths" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+        </div>
+
+        <div class="panel panel--imac" role="tabpanel" id="panel-step-5" aria-labelledby="step-5" tabindex="0" hidden>
+          <p class="panel__text"><strong>Your first pin is on screen.</strong> Drag it anywhere. The chip in your menu bar shows the same timer.</p>
+          <div class="device device--imac">
+            <div class="device__body">
+              <div class="device__screen"><img src="assets/screens/onboarding-5.webp" width="1440" height="810" alt="Onboarding step 5 of 5, your first pin is on screen, with a Start first focus button" loading="lazy" decoding="async"></div>
+              <div class="device__chin"></div>
+            </div>
+            <div class="device__neck"></div>
+            <div class="device__foot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Made for Mac -->
+  <section class="section" id="mac" aria-labelledby="mac-title">
+    <div class="container">
+      <div class="section__head reveal">
+        <span class="eyebrow">Made for Mac</span>
+        <h2 id="mac-title">Behaves like it belongs.</h2>
+      </div>
+      <ul class="checks reveal" role="list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Light and dark</strong><span>Follows the system appearance.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Reduce Motion</strong><span>No animation when you ask for none.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Increase Contrast</strong><span>Stronger borders and text.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Reduce Transparency</strong><span>Solid surfaces instead of glass.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>VoiceOver</strong><span>Every control has a label.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Launch at login</strong><span>One checkbox away.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>Liquid Glass on macOS 26</strong><span>Settings, onboarding and the pins use it, in the same colours.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><strong>About 1 percent CPU</strong><span>A once-a-second redraw while running, nothing while paused.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Private by design -->
+  <section class="section" id="privacy" aria-labelledby="privacy-title">
+    <div class="container">
+      <div class="section__head reveal">
+        <span class="eyebrow">Private by design</span>
+        <h2 id="privacy-title">Nothing leaves your Mac.</h2>
+      </div>
+      <ul class="private reveal" role="list">
+        <li class="private__item">
+          <h3>No account</h3>
+          <p>Nothing to sign in to. Your settings and your onboarding answers stay on your Mac.</p>
+        </li>
+        <li class="private__item">
+          <h3>No analytics</h3>
+          <p>No tracking, no crash reporter of its own, no third-party SDKs.</p>
+        </li>
+        <li class="private__item">
+          <h3>No network</h3>
+          <p>The App Store build has no network code. The direct download checks for updates once a day, and that is all.</p>
+        </li>
+      </ul>
+      <p class="private__note reveal">The source is open under the MIT license. Read the <a href="privacy/">privacy policy</a>.</p>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="section" id="download" aria-labelledby="download-title">
+    <div class="container">
+      <div class="download reveal">
+        <h2 id="download-title">Get Pinfocus 1.0</h2>
+        <p class="lead">Free, open source, and ready in a minute.</p>
+        <div class="download__actions">
+          <a class="btn btn--primary" href="https://github.com/khamkarsuraj/pinfocus/releases/latest/download/Pinfocus.dmg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
+            Download for Mac
+          </a>
+          <span class="download__soon">Coming to the Mac App Store</span>
+        </div>
+        <p class="download__meta">Notarized DMG. macOS 13 Ventura or later, Apple silicon and Intel. Checks for updates once a day.<br>Or <a href="https://github.com/khamkarsuraj/pinfocus">build from source</a> with Xcode 26.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--tight" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section__head section__head--center reveal">
+        <h2 id="faq-title">Questions</h2>
+      </div>
+      <div class="faq reveal">
+        <details>
+          <summary>Does it work over full-screen apps?</summary>
+          <p>Yes. The pin and the popover appear over full-screen apps on any display. Clicking the pin does not leave full screen.</p>
+        </details>
+        <details>
+          <summary>Does it steal focus?</summary>
+          <p>No. The pin never activates the app and is hidden from the window cycle. Clicking it does not switch apps, and the controls only appear when you hover.</p>
+        </details>
+        <details>
+          <summary>What about several displays?</summary>
+          <p>Each display gets its own pin, placed where you left it. Turn off All displays for a single pin, on the display with the menu bar until you drag it to another one.</p>
+        </details>
+        <details>
+          <summary>Is it free?</summary>
+          <p>Yes. Pinfocus is free, with no in-app purchases, and the source is open under the MIT license.</p>
+        </details>
+        <details>
+          <summary>How do updates work?</summary>
+          <p>The DMG from this site checks for a new version once a day and asks before installing it. The Mac App Store version updates through the App Store.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
 </main>
+
+<footer class="footer">
+  <div class="container">
+    <ul>
+      <li><a href="privacy/">Privacy policy</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus">GitHub</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus/issues">Issues</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus/blob/main/CHANGELOG.md">Changelog</a></li>
+    </ul>
+    <p>© 2026 Suraj Khamkar</p>
+  </div>
+</footer>
 </body>
 </html>
