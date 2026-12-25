@@ -4,45 +4,97 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pinfocus privacy policy</title>
+  <meta name="description" content="Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac.">
   <meta name="color-scheme" content="light dark">
-  <style>
-    :root { --bg: #f5f5f7; --fg: #1d1d1f; --muted: #6e6e73; --accent: #ff6a3d; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f5f5f7; --muted: #a1a1a6; } }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
-    main { max-width: 640px; margin: 0 auto; padding: 72px 16px 64px; }
-    h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 4px; }
-    h2 { font-size: 20px; margin: 32px 0 8px; }
-    p, li { margin: 0 0 12px; }
-    .date { color: var(--muted); margin-bottom: 32px; }
-    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
-  </style>
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F8FF">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A2E">
+  <link rel="canonical" href="https://khamkarsuraj.github.io/pinfocus/privacy/">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pinfocus privacy policy">
+  <meta property="og:description" content="Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac.">
+  <meta property="og:url" content="https://khamkarsuraj.github.io/pinfocus/privacy/">
+  <meta property="og:image" content="https://khamkarsuraj.github.io/pinfocus/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://khamkarsuraj.github.io/pinfocus/assets/og.png">
+  <link rel="stylesheet" href="../site.css">
+  <script>document.documentElement.classList.add("js");</script>
+  <script src="../site.js" defer></script>
 </head>
 <body>
-<main>
-  <h1>Pinfocus privacy policy</h1>
-  <p class="date">Effective 14 November 2026</p>
+<a class="skip-link" href="#main">Skip to content</a>
 
-  <h2>Summary</h2>
-  <p>Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac. The Mac App Store version has no network code at all; the version downloaded from this site connects to the internet for one purpose, checking for updates, described below.</p>
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="nav__brand" href="../" aria-label="Pinfocus home">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1F33E0"/>
+            <stop offset="1" stop-color="#3D7BFF"/>
+          </linearGradient>
+        </defs>
+        <rect width="1024" height="1024" rx="232" fill="url(#logo-g)"/>
+        <path fill="#fff" fill-opacity=".28" fill-rule="evenodd" d="M 110.60 512.00 A 401.40 401.40 0 1 0 913.40 512.00 A 401.40 401.40 0 1 0 110.60 512.00 Z M 202.56 512.00 A 309.44 309.44 0 1 0 821.44 512.00 A 309.44 309.44 0 1 0 202.56 512.00 Z"/>
+        <path fill="#fff" d="M 512.00 110.60 A 401.40 401.40 0 1 1 110.60 512.00 A 45.98 45.98 0 0 1 202.56 512.00 A 309.44 309.44 0 1 0 512.00 202.56 A 45.98 45.98 0 0 1 512.00 110.60 Z"/>
+        <circle fill="#fff" cx="512" cy="512" r="121.79"/>
+      </svg>
+      <span>Pinfocus</span>
+    </a>
+    <ul class="nav__links">
+      <li><a href="../#features">Features</a></li>
+      <li><a href="../#screens">Screens</a></li>
+      <li><a href="../#settings">Settings</a></li>
+      <li><a href="../#download">Download</a></li>
+    </ul>
+    <a class="btn btn--primary btn--small" href="https://github.com/khamkarsuraj/pinfocus/releases/latest/download/Pinfocus.dmg">Download for Mac</a>
+  </nav>
+</header>
 
-  <h2>What the app stores</h2>
-  <p>Pinfocus keeps its settings in the app's own sandboxed preferences on your Mac: timer lengths, pin positions, sound choices, appearance options, whether onboarding has been completed, and the three onboarding answers (phone pickups per hour, minutes per pickup, working hours per day). These are used only to run the app and are never transmitted. Deleting the app's container (<code>~/Library/Containers/app.pinfocus.mac</code>) removes them.</p>
+<main id="main">
+  <article class="container prose">
+    <span class="eyebrow">Privacy</span>
+    <h1>Pinfocus privacy policy</h1>
+    <p class="date">Effective 14 November 2026</p>
 
-  <h2>What the app does not do</h2>
-  <ul>
-    <li>The Mac App Store version makes no network requests. It has no networking code and no network entitlement, so the system sandbox would block one.</li>
-    <li>It includes no analytics, advertising or tracking software development kits.</li>
-    <li>It does not read your clipboard, files, contacts, calendar, location, camera or microphone, and asks for no permissions.</li>
-  </ul>
+    <h2>Summary</h2>
+    <p>Pinfocus collects no data. It has no account, no analytics and no advertising. Nothing you do in the app leaves your Mac. The Mac App Store version has no network code at all; the version downloaded from this site connects to the internet for one purpose, checking for updates, described below.</p>
 
-  <h2>Update checks in the direct download</h2>
-  <p>The version of Pinfocus downloaded from this site (not the Mac App Store version) checks for updates once a day, using the open-source <a href="https://sparkle-project.org">Sparkle</a> framework. It requests one file, the list of releases, from <code>khamkarsuraj.github.io</code>, and downloads a new version from GitHub when you choose to install it. The request carries nothing about you or your settings; as with any web request, the server (GitHub Pages) sees your IP address and the app's name and version. No system profile is sent. This is the only third-party code in the app and the only network access it has.</p>
+    <h2>What the app stores</h2>
+    <p>Pinfocus keeps its settings in the app's own sandboxed preferences on your Mac: timer lengths, pin positions, sound choices, appearance options, whether onboarding has been completed, and the three onboarding answers (phone pickups per hour, minutes per pickup, working hours per day). These are used only to run the app and are never transmitted. Deleting the app's container (<code>~/Library/Containers/app.pinfocus.mac</code>) removes them.</p>
 
-  <h2>Apple and TestFlight</h2>
-  <p>If you install Pinfocus from the Mac App Store or TestFlight, Apple may share aggregated, anonymised crash reports and usage statistics with the developer under Apple's own terms, and only if you have opted in to sharing analytics with developers in System Settings. The developer does not add any of its own reporting.</p>
+    <h2>What the app does not do</h2>
+    <ul>
+      <li>The Mac App Store version makes no network requests. It has no networking code and no network entitlement, so the system sandbox would block one.</li>
+      <li>It includes no analytics, advertising or tracking software development kits.</li>
+      <li>It does not read your clipboard, files, contacts, calendar, location, camera or microphone, and asks for no permissions.</li>
+    </ul>
 
-  <h2>Changes and contact</h2>
-  <p>If this policy changes, the new version will be published at this address with a new effective date. Questions: <a href="https://github.com/khamkarsuraj/pinfocus/issues">open an issue on GitHub</a>.</p>
+    <h2>Update checks in the direct download</h2>
+    <p>The version of Pinfocus downloaded from this site (not the Mac App Store version) checks for updates once a day, using the open-source <a href="https://sparkle-project.org">Sparkle</a> framework. It requests one file, the list of releases, from <code>khamkarsuraj.github.io</code>, and downloads a new version from GitHub when you choose to install it. The request carries nothing about you or your settings; as with any web request, the server (GitHub Pages) sees your IP address and the app's name and version. No system profile is sent. This is the only third-party code in the app and the only network access it has.</p>
+
+    <h2>Apple and TestFlight</h2>
+    <p>If you install Pinfocus from the Mac App Store or TestFlight, Apple may share aggregated, anonymised crash reports and usage statistics with the developer under Apple's own terms, and only if you have opted in to sharing analytics with developers in System Settings. The developer does not add any of its own reporting.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this policy changes, the new version will be published at this address with a new effective date. Questions: <a href="https://github.com/khamkarsuraj/pinfocus/issues">open an issue on GitHub</a>.</p>
+  </article>
 </main>
+
+<footer class="footer">
+  <div class="container">
+    <ul>
+      <li><a href="./">Privacy policy</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus">GitHub</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus/issues">Issues</a></li>
+      <li><a href="https://github.com/khamkarsuraj/pinfocus/blob/main/CHANGELOG.md">Changelog</a></li>
+    </ul>
+    <p>© 2026 Suraj Khamkar</p>
+  </div>
+</footer>
 </body>
 </html>
