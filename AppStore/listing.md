@@ -65,16 +65,18 @@ Initial release.
 
 Mac screenshots must be 1280×800, 1440×900, 2560×1600 or 2880×1800. Five, in this order, each 2880×1800 (Retina 1440×900):
 
-1. **Pin over a full-screen app**: a pin in the corner of a full-screen window, timer running. Caption: "A timer that stays in view."
+1. **Pin over a full-screen app**: a pin over a full-screen notes app, timer running. Caption: "A timer that stays in view."
 2. **Menu bar chip and popover**: the chip with the popover open. Caption: "Or keep it in the menu bar."
 3. **Two displays**: a pin on each. Caption: "One pin on every display."
 4. **Settings › Sounds**: the Sounds tab. Caption: "Three gentle sounds."
 5. **Onboarding result**: the phone-time estimate step. Caption: "See where the hours go."
 
-`Tools/appstore_screenshots.sh` renders composed 2880×1800 frames from the real views into `AppStore/screenshots/` (generated, not committed; see
-`PinfocusTests/AppStoreScreenshotTests.swift`); replace any of them with a real capture
-(⇧⌘5, "Capture Selected Window" off, window shadow off) when one looks better. Known limits of the
-offscreen render: materials are solid, and the popover's toggles draw in their off state.
+`Tools/appstore_screenshots.sh` composes the 2880×1800 frames from the real views into `AppStore/screenshots/`
+(generated, not committed; see `PinfocusTests/AppStoreScreenshotTests.swift`). Each frame is shown in a real
+window and captured from the window server, so Liquid Glass renders as it does in the app; it needs a Retina
+display of at least 1440×900 pt. The PNGs are opaque sRGB (App Store Connect rejects an alpha channel).
+The notes app, the code window, the menu bar and the desktop pictures around the real views are drawn for
+the shot.
 
 ## App Privacy
 

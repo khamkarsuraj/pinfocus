@@ -7,14 +7,55 @@ import Testing
 ///
 /// Runs only when `PINFOCUS_SCREENSHOT_DIR` names a directory; like `SurfaceSnapshotTests`, a relative
 /// value lands in the sandboxed test host's temporary directory. `Tools/appstore_screenshots.sh` runs it
-/// and copies the files out. Materials do not render offscreen, so the pin uses its solid surface and
-/// the popover sits on solid night here.
+/// and copies the files out. Each frame is shown in a real window on a Retina display (behind everything
+/// else) and captured from the window server, so Liquid Glass and materials render as they do in the app.
+/// The PNGs are opaque sRGB, as App Store Connect requires. The scenes live in `AppStoreScreenshotScenes.swift`.
 @MainActor
 struct AppStoreScreenshotTests {
     nonisolated static let directory = ProcessInfo.processInfo.environment["PINFOCUS_SCREENSHOT_DIR"]
     static let canvas = CGSize(width: 1440, height: 900)
 
-    private func makeSettings() -> SettingsStore {
+    /// One screenshot: its file name, the appearance its window is captured in, and the scene.
+    private struct Frame {
+        let name: String
+        let appearance: NSAppearance.Name
+        let view: AnyView
+
+        init(name: String, appearance: NSAppearance.Name, @ViewBuilder view: () -> some View) {
+            self.name = name
+            self.appearance = appearance
+            self.view = AnyView(view())
+        }
+    }
+
+    private let settings: SettingsStore
+    private let engine: TimerEngine
+    private let player: SoundPlayer
+    private let launchAtLogin: LaunchAtLoginController
+    private let onboarding: OnboardingController
+
+    /// A running 30-minute focus with 15:27 left, and the stores the Settings scene needs.
+    init() {
+        let settings = Self.makeSettings()
+        settings.lastSettingsTab = .sounds
+        settings.pinsVisible = true
+        settings.showOnAllDisplays = true
+        settings.tickEnabled = true
+        let clock = ManualClock()
+        let ticks = ManualTickSource()
+        let engine = TimerEngine(configuration: settings.timerConfiguration, clock: clock, tickSource: ticks)
+        engine.start()
+        clock.advance(by: 14 * 60 + 33)  // 15:27 left of a 30-minute focus
+        ticks.tick()  // the pin and popover render at the last tick date
+
+        self.settings = settings
+        self.engine = engine
+        player = SoundPlayer(engine: engine, settings: settings)
+        launchAtLogin = LaunchAtLoginController(settings: settings)
+        onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions())
+    }
+
+    private static func makeSettings() -> SettingsStore {
         let suite = "app.pinfocus.screenshots.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
@@ -26,41 +67,81 @@ struct AppStoreScreenshotTests {
         print("Screenshots: \(outputDirectory.path)")
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
 
-        let settings = makeSettings()
-        settings.lastSettingsTab = .sounds
-        settings.pinsVisible = true
-        settings.showOnAllDisplays = true
-        let clock = ManualClock()
-        let ticks = ManualTickSource()
-        let engine = TimerEngine(configuration: settings.timerConfiguration, clock: clock, tickSource: ticks)
-        let player = SoundPlayer(engine: engine, settings: settings)
-        let launchAtLogin = LaunchAtLoginController(settings: settings)
-        let onboarding = OnboardingController(settings: settings, actions: OnboardingFlow.Actions())
-        engine.start()
-        clock.advance(by: 14 * 60 + 33)  // 15:27 left of a 30-minute focus
-        ticks.tick()  // the pin and popover render at the last tick date
+        for frame in [pinOverFullScreen, chipAndPopover, twoDisplays, settingsSounds, onboardingResult] {
+            let url = outputDirectory.appendingPathComponent("\(frame.name).png")
+            try Self.capture(frame.view, appearance: frame.appearance, to: url)
+        }
+    }
 
-        let frames: [(String, AnyView)] = [
-            ("1-pin-over-fullscreen", AnyView(Screenshot(caption: "A timer that stays in view.", wallpaper: .warm) {
-                FullScreenEditor()
-                    .overlay(alignment: .topTrailing) { pin(engine, settings).padding(.top, 200).padding(.trailing, 56) }
-            })),
-            ("2-chip-and-popover", AnyView(Screenshot(caption: "Or keep it in the menu bar.", wallpaper: .cool) {
-                MenuBarStrip(engine: engine)
-                    .overlay(alignment: .topTrailing) {
-                        PopoverCard { PopoverView(engine: engine, settings: settings) }
-                            .padding(.top, 34)
-                            .padding(.trailing, 232)
-                    }
-            })),
-            ("3-two-displays", AnyView(Screenshot(caption: "One pin on every display.", wallpaper: .cool) {
-                HStack(alignment: .bottom, spacing: 48) {
-                    DisplayFrame(wallpaper: .warm, width: 760) { pin(engine, settings) }
-                    DisplayFrame(wallpaper: .dusk, width: 480) { pin(engine, settings, .compact) }
+    // MARK: - Frames
+
+    private var pinOverFullScreen: Frame {
+        Frame(name: "1-pin-over-fullscreen", appearance: .aqua) {
+            Screenshot(
+                caption: "A timer that stays in view.",
+                detail: "It floats over every app, full screen included, and never takes focus."
+            ) {
+                DisplayFrame(width: 1200, height: 760, zoom: 1.5) {
+                    WritingApp()
+                        .overlay(alignment: .topTrailing) {
+                            PinView(engine: engine, settings: settings).padding(.top, 30).padding(.trailing, 30)
+                        }
                 }
-                .padding(.top, 150)
-            })),
-            ("4-settings-sounds", AnyView(Screenshot(caption: "Three gentle sounds.", wallpaper: .warm) {
+            }
+        }
+    }
+
+    private var chipAndPopover: Frame {
+        Frame(name: "2-chip-and-popover", appearance: .darkAqua) {
+            Screenshot(
+                caption: "Or keep it in the menu bar.",
+                detail: "Start, pause and skip from the chip. The pins are optional."
+            ) {
+                DisplayFrame(width: 1200, height: 760, zoom: 1.5) {
+                    Wallpaper(palette: .aurora)
+                        .overlay(alignment: .top) { MenuBarStrip(engine: engine) }
+                        .overlay(alignment: .topTrailing) {
+                            PopoverCard { PopoverView(engine: engine, settings: settings) }
+                                .padding(.top, 26)
+                                .padding(.trailing, 52)
+                        }
+                }
+            }
+        }
+    }
+
+    private var twoDisplays: Frame {
+        Frame(name: "3-two-displays", appearance: .darkAqua) {
+            Screenshot(
+                caption: "One pin on every display.",
+                detail: "Each display keeps its own pin, right where you left it."
+            ) {
+                HStack(alignment: .bottom, spacing: 40) {
+                    DisplayFrame(width: 780, height: 488, zoom: 1.3, cropsBottom: false) {
+                        Wallpaper(palette: .aurora)
+                            .overlay(alignment: .bottomLeading) { CodeWindow().padding(.leading, 28).padding(.bottom, 28) }
+                            .overlay(alignment: .topTrailing) {
+                                PinView(engine: engine, settings: settings).padding(18)
+                            }
+                    }
+                    DisplayFrame(width: 500, height: 312, zoom: 1.3, cropsBottom: false) {
+                        Wallpaper(palette: .ember)
+                            .overlay(alignment: .topTrailing) {
+                                PinView(engine: engine, settings: settings, size: .compact).padding(14)
+                            }
+                    }
+                }
+                .padding(.bottom, 96)
+            }
+        }
+    }
+
+    private var settingsSounds: Frame {
+        Frame(name: "4-settings-sounds", appearance: .darkAqua) {
+            Screenshot(
+                caption: "Three gentle sounds.",
+                detail: "A bell, a chime or a singing bowl, and a soft tick as a phase ends."
+            ) {
                 CobaltWindowFrame(cornerRadius: 22) {
                     SettingsView()
                         .environmentObject(settings)
@@ -69,226 +150,86 @@ struct AppStoreScreenshotTests {
                         .environmentObject(launchAtLogin)
                         .environmentObject(onboarding)
                 }
-                .padding(.top, 100)
-            })),
-            ("5-onboarding-result", AnyView(Screenshot(caption: "See where the hours go.", wallpaper: .dusk) {
-                CobaltWindowFrame(cornerRadius: 16) {
-                    OnboardingView(flow: resultFlow(), settings: settings, displayCount: 2)
-                }
-                .padding(.top, 150)
-            })),
-        ]
-
-        for (name, frame) in frames {
-            let url = outputDirectory.appendingPathComponent("\(name).png")
-            try Self.render(frame, to: url)
+                .scaleEffect(1.08, anchor: .bottom)
+                .padding(.bottom, 28)
+            }
         }
     }
 
-    /// The pin on its solid surface with a window shadow.
-    private func pin(_ engine: TimerEngine, _ settings: SettingsStore, _ size: PinSize = .regular) -> some View {
-        PinView(engine: engine, settings: settings, size: size, solidSurface: true)
-            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+    private var onboardingResult: Frame {
+        Frame(name: "5-onboarding-result", appearance: .darkAqua) {
+            Screenshot(
+                caption: "See where the hours go.",
+                detail: "Three questions at first launch suggest a rhythm to start with."
+            ) {
+                CobaltWindowFrame(cornerRadius: 16) {
+                    OnboardingView(flow: resultFlow(), settings: settings, displayCount: 2)
+                }
+                .scaleEffect(1.5, anchor: .bottom)
+                .padding(.bottom, 28)
+            }
+        }
     }
 
     /// An onboarding flow advanced to the phone-time result step with the default answers.
     private func resultFlow() -> OnboardingFlow {
-        let flow = OnboardingFlow(settings: makeSettings())
+        let flow = OnboardingFlow(settings: Self.makeSettings())
         while flow.step < .result { flow.goForward() }
         return flow
     }
 
-    /// Draws `view` at 1440×900 pt into a 2880×1800 px PNG in the light appearance.
-    private static func render<V: View>(_ view: V, to url: URL) throws {
-        // Cobalt's glass draws nothing offscreen, so the rows and pills render as the wash they have before macOS 26.
-        let host = NSHostingView(
-            rootView: view.frame(width: canvas.width, height: canvas.height).environment(\.isOnCobaltGlass, true)
+    // MARK: - Capture
+
+    /// Shows `view` at 1440×900 pt in a borderless window behind everything else on a Retina display, captures
+    /// that window alone at 2× and writes an opaque 2880×1800 sRGB PNG.
+    private static func capture<V: View>(_ view: V, appearance: NSAppearance.Name, to url: URL) throws {
+        let screen = try #require(
+            NSScreen.screens.first { $0.backingScaleFactor == 2 && $0.frame.width >= canvas.width && $0.frame.height >= canvas.height },
+            "The screenshots need a Retina display of at least 1440×900 pt."
         )
-        host.appearance = NSAppearance(named: .aqua)
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: canvas),
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: false
-        )
-        window.appearance = NSAppearance(named: .aqua)
+        let origin = CGPoint(x: screen.frame.midX - canvas.width / 2, y: screen.frame.minY)
+        let window = NSWindow(contentRect: NSRect(origin: origin, size: canvas), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: appearance)
         window.isReleasedWhenClosed = false
-        window.contentView = host
-        host.frame = NSRect(origin: .zero, size: canvas)
-        host.layoutSubtreeIfNeeded()
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: Int(canvas.width) * 2,
-            pixelsHigh: Int(canvas.height) * 2,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
+        window.isOpaque = true
+        window.backgroundColor = .black
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.collectionBehavior = [.stationary, .ignoresCycle]
+        window.contentView = NSHostingView(rootView: view.frame(width: canvas.width, height: canvas.height))
+        window.orderBack(nil)
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))  // glass and materials settle
+
+        // `CGWindowListCreateImage` is unavailable to Swift; an app may still capture its own window with it,
+        // and "including window" alone needs no Screen Recording permission.
+        typealias CreateImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
+        let createImage = unsafeBitCast(symbol, to: CreateImage.self)
+        let includingWindow: UInt32 = 1 << 3
+        let boundsIgnoreFramingAndBestResolution: UInt32 = 1 | 8
+        let captured = try #require(
+            createImage(.null, includingWindow, UInt32(window.windowNumber), boundsIgnoreFramingAndBestResolution)?.takeRetainedValue()
+        )
+        let width = Int(canvas.width) * 2, height = Int(canvas.height) * 2
+        #expect(captured.width == width && captured.height == height)
+
+        let context = try #require(CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
             bytesPerRow: 0,
-            bitsPerPixel: 0
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
         ))
+        context.interpolationQuality = .high
+        context.draw(captured, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let rep = NSBitmapImageRep(cgImage: try #require(context.makeImage()))
         rep.size = canvas
-        host.cacheDisplay(in: host.bounds, to: rep)
-        let data = try #require(rep.representation(using: .png, properties: [:]))
-        try data.write(to: url)
-        window.contentView = nil
-    }
-}
-
-// MARK: - Scene pieces
-
-private enum Wallpaper {
-    case warm, cool, dusk
-
-    var gradient: LinearGradient {
-        let colors: [Color] = switch self {
-        case .warm: [Color(red: 0.99, green: 0.76, blue: 0.56), Color(red: 0.93, green: 0.42, blue: 0.36)]
-        case .cool: [Color(red: 0.55, green: 0.76, blue: 0.98), Color(red: 0.34, green: 0.40, blue: 0.80)]
-        case .dusk: [Color(red: 0.42, green: 0.32, blue: 0.62), Color(red: 0.95, green: 0.55, blue: 0.45)]
-        }
-        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-}
-
-/// The 1440×900 canvas: wallpaper, a caption across the top, and the scene below it.
-private struct Screenshot<Content: View>: View {
-    let caption: String
-    let wallpaper: Wallpaper
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            wallpaper.gradient
-            content()
-            Text(caption)
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
-                .padding(.top, 64)
-        }
-        .frame(width: AppStoreScreenshotTests.canvas.width, height: AppStoreScreenshotTests.canvas.height)
-        .clipped()
-    }
-}
-
-/// A full-screen writing app: a title and paragraphs of text-like bars, so the pin has something to float over.
-private struct FullScreenEditor: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.75)).frame(width: 420, height: 26)
-            ForEach(0..<14, id: \.self) { row in
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(.primary.opacity(row % 5 == 4 ? 0.0 : 0.16))
-                    .frame(width: row % 5 == 3 ? 520 : 760, height: 14)
-            }
-            Spacer()
-        }
-        .padding(.top, 150)
-        .padding(.leading, 180)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .textBackgroundColor))
-        .padding(.top, 160)
-    }
-}
-
-/// The top of a desktop: a translucent menu bar with the chip (as the running status item) on the right.
-private struct MenuBarStrip: View {
-    @ObservedObject var engine: TimerEngine
-
-    var body: some View {
-        let content = ChipContent.make(phase: engine.phase, state: engine.state, remaining: engine.remaining())
-        VStack(spacing: 0) {
-            HStack(spacing: 18) {
-                Image(systemName: "apple.logo").font(.system(size: 15))
-                Text("Finder").bold()
-                Text("File"); Text("Edit"); Text("View"); Text("Go"); Text("Window"); Text("Help")
-                Spacer()
-                Image(nsImage: ChipImage.make(content)).renderingMode(.template)
-                Image(systemName: "wifi")
-                Image(systemName: "battery.75percent")
-                Text("Fri 7 Nov  14:32")
-            }
-            .font(.system(size: 13))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .frame(height: 24)
-            .background(.black.opacity(0.28))
-            .padding(.top, 150)
-            Spacer()
-        }
-    }
-}
-
-/// A popover body with the arrow pointing up at the chip, on the solid night the glass tints towards.
-private struct PopoverCard<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(spacing: -1) {
-            Triangle().fill(Cobalt.night).frame(width: 24, height: 12)
-            content()
-                .background(Cobalt.night)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 10)
-        .padding(.top, 150)
-    }
-
-    nonisolated private struct Triangle: Shape {
-        func path(in rect: CGRect) -> Path {
-            var path = Path()
-            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            path.closeSubpath()
-            return path
-        }
-    }
-}
-
-/// A display, 16:10, with its own wallpaper and a pin in the top-right corner.
-private struct DisplayFrame<Content: View>: View {
-    let wallpaper: Wallpaper
-    let width: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(wallpaper.gradient)
-            .frame(width: width, height: width * 10 / 16)
-            .overlay(alignment: .topTrailing) { content().padding(22) }
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.black.opacity(0.55), lineWidth: 8))
-            .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
-    }
-}
-
-/// The close, minimise and zoom buttons.
-private struct TrafficLights: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            Circle().fill(Color(red: 1, green: 0.37, blue: 0.34))
-            Circle().fill(Color(red: 1, green: 0.74, blue: 0.18))
-            Circle().fill(Color(red: 0.16, green: 0.78, blue: 0.25))
-        }
-        .frame(height: 12)
-    }
-}
-
-/// A Cobalt window, Settings or onboarding: the real view with the traffic lights over its clear title bar.
-private struct CobaltWindowFrame<Content: View>: View {
-    let cornerRadius: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        content()
-            .overlay(alignment: .topLeading) {
-                TrafficLights()
-                    .padding(.leading, 14)
-                    .frame(height: 38)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
-            .padding(.top, 150)
+        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
     }
 }
