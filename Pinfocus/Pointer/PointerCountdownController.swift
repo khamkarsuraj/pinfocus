@@ -112,6 +112,7 @@ final class PointerCountdownController {
             context.duration = Self.fadeDuration
             panel.animator().alphaValue = 1
         }
+        logShown()
     }
 
     /// Fades the bubble out and stops following the pointer. Safe to call when it is already hidden.
